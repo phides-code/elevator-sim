@@ -1,8 +1,8 @@
 package com.github.phidescode.elevatorsimapi;
 
 /**
- * Represents a single floor in the building. Each floor has a unique number,
- * a set of call buttons, and a direction indicator light.
+ * Represents a single floor in the building. Each floor has a unique number, a
+ * set of call buttons, and a direction indicator light.
  */
 public class Floor {
 
@@ -23,6 +23,7 @@ public class Floor {
 
     /**
      * Gets the floor number.
+     *
      * @return The FloorNumber object representing the floor's identifier.
      */
     public FloorNumber getFloorNumber() {
@@ -31,6 +32,7 @@ public class Floor {
 
     /**
      * Gets the call button panel for this floor.
+     *
      * @return The CallButton object.
      */
     public CallButton getCallButton() {
@@ -39,6 +41,7 @@ public class Floor {
 
     /**
      * Gets the current state of the direction indicator light.
+     *
      * @return The DirectionIndicator enum value (UP, DOWN, or OFF).
      */
     public DirectionIndicator getDirectionIndicator() {
@@ -46,20 +49,45 @@ public class Floor {
     }
 
     /**
-     * Sets the state of the direction indicator light.
-     * This would be controlled by an approaching elevator.
+     * Sets the state of the direction indicator light. This would be controlled
+     * by an approaching elevator.
+     *
      * @param directionIndicator The new state for the indicator.
      */
     public void setDirectionIndicator(DirectionIndicator directionIndicator) {
         this.directionIndicator = directionIndicator;
     }
 
+    /**
+     * Returns a formatted string representation of this floor for terminal
+     * display.
+     *
+     * @return A formatted string showing floor number, button states, and
+     * direction indicator.
+     */
+    public String toTerminalString() {
+        String floorNum = floorNumber.value();
+        String upStatus = callButton.isUpPressed() ? "🔴 PRESSED" : "⚪";
+        String downStatus = callButton.isDownPressed() ? "🔴 PRESSED" : "⚪";
+        String indicator = switch (directionIndicator) {
+            case UP ->
+                "⬆️  UP";
+            case DOWN ->
+                "⬇️  DOWN";
+            case OFF ->
+                "⚫ OFF";
+        };
+
+        return String.format("│ %-3s │ %-6s │ %-6s │ %-11s │",
+                floorNum, upStatus, downStatus, indicator);
+    }
+
     @Override
     public String toString() {
-        return "Floor{" +
-                "floorNumber=" + floorNumber.value() +
-                ", callButton=" + callButton +
-                ", directionIndicator=" + directionIndicator +
-                '}';
+        return "Floor{"
+                + "floorNumber=" + floorNumber.value()
+                + ", callButton=" + callButton
+                + ", directionIndicator=" + directionIndicator
+                + '}';
     }
 }

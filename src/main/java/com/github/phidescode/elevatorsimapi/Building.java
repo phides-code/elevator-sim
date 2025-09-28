@@ -14,9 +14,10 @@ public class Building {
     private final List<Elevator> elevators;
 
     /**
-     * Constructs a new Building with a specified number of floors and elevators.
+     * Constructs a new Building with a specified number of floors and
+     * elevators.
      *
-     * @param numberOfFloors    The total number of floors in the building.
+     * @param numberOfFloors The total number of floors in the building.
      * @param numberOfElevators The total number of elevators in the building.
      */
     public Building(int numberOfFloors, int numberOfElevators) {
@@ -47,6 +48,7 @@ public class Building {
 
     /**
      * Gets an unmodifiable list of all floors in the building.
+     *
      * @return The list of floors.
      */
     public List<Floor> getFloors() {
@@ -55,9 +57,71 @@ public class Building {
 
     /**
      * Gets an unmodifiable list of all elevators in the building.
+     *
      * @return The list of elevators.
      */
     public List<Elevator> getElevators() {
         return Collections.unmodifiableList(elevators);
+    }
+
+    /**
+     * Displays the current state of the building in a terminal-friendly format.
+     */
+    public void displayState() {
+        System.out.println("\n" + "=".repeat(60));
+        System.out.println("🏢 BUILDING STATUS");
+        System.out.println("=".repeat(60));
+
+        // Display floors from top to bottom (highest floor first)
+        System.out.println("\n📋 FLOORS:");
+        System.out.println("┌─────┬─────────┬─────────┬──────────────┐");
+        System.out.println("│Floor│   UP    │  DOWN   │   Indicator  │");
+        System.out.println("├─────┼─────────┼─────────┼──────────────┤");
+
+        // Display floors in reverse order (top floor first)
+        for (int i = floors.size() - 1; i >= 0; i--) {
+            Floor floor = floors.get(i);
+            System.out.println(floor.toTerminalString());
+        }
+
+        System.out.println("└─────┴─────────┴─────────┴──────────────┘");
+
+        // Display elevators
+        System.out.println("\n🛗 ELEVATORS:");
+        System.out.println("┌─────┬─────────┬─────────┬─────────┬─────────────┬──────────────┐");
+        System.out.println("│ ID  │ Status  │ Doors   │ Current │ Destination │   Buttons    │");
+        System.out.println("├─────┼─────────┼─────────┼─────────┼─────────────┼──────────────┤");
+
+        for (Elevator elevator : elevators) {
+            String id = String.valueOf(elevator.getId());
+            String status = switch (elevator.getStatus()) {
+                case IDLE ->
+                    "😴 IDLE";
+                case MOVING ->
+                    "🏃 MOVING";
+                case STOPPED ->
+                    "🛑 STOPPED";
+            };
+            String doors = elevator.getDoorStatus() == DoorStatus.DOORS_OPEN ? "🚪 OPEN" : "🚪 SHUT";
+            String current = elevator.getCurrentFloor().value();
+            FloorNumber destinationFloor = elevator.getDestinationFloor();
+            String destination = destinationFloor != null ? destinationFloor.value() : "---";
+
+            // Show pressed buttons (limited to first 3 for display)
+            String buttons = elevator.getButtonPanel().getPressedFloors().stream()
+                    .map(FloorNumber::value)
+                    .limit(3)
+                    .reduce((a, b) -> a + "," + b)
+                    .orElse("none");
+            if (elevator.getButtonPanel().getPressedFloors().size() > 3) {
+                buttons += "...";
+            }
+
+            System.out.printf("│ %-3s │ %-7s │ %-7s │ %-7s │ %-11s │ %-12s │%n",
+                    id, status, doors, current, destination, buttons);
+        }
+
+        System.out.println("└─────┴─────────┴─────────┴─────────┴─────────────┴──────────────┘");
+        System.out.println("=".repeat(60));
     }
 }
