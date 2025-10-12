@@ -27,6 +27,11 @@
     </properties>
 
     <dependencies>
+        <dependency>
+            <groupId>org.jline</groupId>
+            <artifactId>jline</artifactId>
+            <version>3.26.3</version> <!-- latest stable as of Sept 2025 -->
+        </dependency>
         <!-- You no longer need to specify the version; it's managed by the parent -->
         <dependency>
             <groupId>org.springframework.boot</groupId>

@@ -1,6 +1,11 @@
 package com.github.phidescode.elevatorsimapi;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -8,9 +13,11 @@ public class ElevatorSimApiApplication {
 
     private static Building building;
     private static Scanner scanner;
+    private static ScheduledExecutorService scheduler;
     private static final Pattern ELEVATOR_BUTTON_PATTERN = Pattern.compile("^e(\\d+)f(\\d+)$");
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    public static void main(String[] args) {
+    public static void zmain(String[] args) {
         System.out.println("=== Elevator Simulation ===");
 
         if (args.length < 2) {
@@ -32,8 +39,11 @@ public class ElevatorSimApiApplication {
             building = new Building(floors, elevators);
             scanner = new Scanner(System.in);
 
-            // Display initial building state
-            displayBuildingState();
+            // Start the auto-update scheduler
+            startAutoUpdate();
+
+            // Display initial status
+            displayLiveStatus();
 
             System.out.println("\nBuilding created successfully! Simulation ready to start.");
             System.out.println("Type 'q' to quit, 's' to show status, or 'help' for commands.");
@@ -50,39 +60,84 @@ public class ElevatorSimApiApplication {
             if (scanner != null) {
                 scanner.close();
             }
+            if (scheduler != null) {
+                scheduler.shutdown();
+            }
+        }
+    }
+
+    private static void startAutoUpdate() {
+        scheduler = Executors.newScheduledThreadPool(2);
+
+        // Auto-update display every second WITHOUT clearing terminal
+        scheduler.scheduleAtFixedRate(() -> {
+            displayStatusOnly(); // Don't clear terminal during auto-update
+        }, 1, 1, TimeUnit.SECONDS);
+
+        // Input listener thread
+        // Input listener thread
+        scheduler.submit(() -> {
+            while (true) {
+                try {
+                    System.out.print("\033[999;1H> "); // Position cursor at bottom
+                    String input = scanner.nextLine().trim();
+                    processInput(input);
+                } catch (Exception e) {
+                    break;
+                }
+            }
+        });
+    }
+
+    private static void displayLiveStatus() {
+        clearTerminal(); // Only clear when user explicitly requests status
+        displayBuildingState();
+        displayCurrentTime();
+        System.out.print("\n> ");
+    }
+
+    private static void displayStatusOnly() {
+        // Move cursor to top without clearing screen
+        System.out.print("\033[H");
+        displayBuildingState();
+        displayCurrentTime();
+        // Move cursor to bottom for prompt, don't print it here
+        System.out.print("\033[999;1H"); // Move to bottom of screen
+    }
+
+    private static void processInput(String input) {
+        switch (input.toLowerCase()) {
+            case "q", "quit", "exit" -> {
+                System.out.println("Shutting down simulation...");
+                System.exit(0);
+            }
+            case "s", "status" -> {
+                displayLiveStatus();
+            }
+            case "h", "help" -> {
+                showHelp();
+            }
+            case "" -> {
+                // Empty input, do nothing
+            }
+            default -> {
+                // Check if it's an elevator button command
+                if (handleElevatorButtonCommand(input)) {
+                    // Command was handled successfully
+                } else {
+                    System.out.println("Unknown command: '" + input + "'. Type 'help' for available commands.");
+                }
+            }
         }
     }
 
     private static void runSimulation() {
-        boolean running = true;
-
-        while (running) {
-            System.out.print("\n> ");
-            String input = scanner.nextLine().trim().toLowerCase();
-
-            switch (input) {
-                case "q", "quit", "exit" -> {
-                    System.out.println("Shutting down simulation...");
-                    running = false;
-                }
-                case "s", "status" ->
-                    displayBuildingState();
-                case "h", "help" ->
-                    showHelp();
-                case "" -> {
-                    // Empty input, do nothing
-                }
-                default -> {
-                    // Check if it's an elevator button command
-                    if (handleElevatorButtonCommand(input)) {
-                        // Command was handled successfully
-                    } else {
-                        System.out.println("Unknown command: '" + input + "'. Type 'help' for available commands.");
-                    }
-
-                    displayBuildingState();
-                }
-            }
+        // This method is now just a placeholder since input is handled in the thread
+        // The main thread just waits to keep the program running
+        try {
+            Thread.currentThread().join(); // Wait indefinitely instead of sleeping in loop
+        } catch (InterruptedException e) {
+            // Program is shutting down
         }
     }
 
@@ -141,8 +196,15 @@ public class ElevatorSimApiApplication {
     }
 
     private static void displayBuildingState() {
-        clearTerminal();
-        building.displayState();
+//        building.displayState();
+    }
+
+    private static void displayCurrentTime() {
+        LocalDateTime now = LocalDateTime.now();
+        String timeString = now.format(TIME_FORMATTER);
+        System.out.println("\n" + "=".repeat(60));
+        System.out.println("🕐 Current Time: " + timeString);
+        System.out.println("=".repeat(60));
     }
 
     private static void clearTerminal() {
