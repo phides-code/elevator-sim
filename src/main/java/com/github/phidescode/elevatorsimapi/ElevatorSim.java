@@ -1,7 +1,6 @@
 package com.github.phidescode.elevatorsimapi;
 
 import java.io.IOException;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Scanner;
 import java.util.regex.Pattern;
@@ -13,7 +12,7 @@ import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 import org.jline.utils.InfoCmp;
 
-public class SimulationMain {
+public class ElevatorSim {
 
     public static final int MILLIS = 500;
     public static final String INVALID_ARGUMENTS = "Usage: java SimulationMain <number_of_floors> <number_of_elevators>";
