@@ -2,6 +2,8 @@ package com.github.phidescode.elevatorsimapi;
 
 import org.jline.terminal.Terminal;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -14,6 +16,7 @@ public class Building {
 
     private final List<Floor> floors;
     private final List<Elevator> elevators;
+    private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     /**
      * Constructs a new Building with a specified number of floors and
@@ -70,8 +73,11 @@ public class Building {
      * Displays the current state of the building in a terminal-friendly format.
      */
     public void displayState(Terminal terminal) {
-        terminal.writer().println("\n" + "=".repeat(60));
-        terminal.writer().println("🏢 BUILDING STATUS");
+        LocalDateTime now = LocalDateTime.now();
+        String timeString = now.format(TIME_FORMATTER);
+
+        terminal.writer().println("=".repeat(60));
+        terminal.writer().println("🏢 BUILDING STATUS - " + timeString);
         terminal.writer().println("=".repeat(60));
 
         // Display floors from top to bottom (highest floor first)
