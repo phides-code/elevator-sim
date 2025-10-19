@@ -1,6 +1,8 @@
 package com.github.phidescode.elevatorsimapi;
 
 import java.io.IOException;
+import java.util.LinkedList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,6 +25,8 @@ public class ElevatorSim {
     private static final Pattern ELEVATOR_BUTTON_PATTERN = Pattern.compile("^e(\\d+)f(\\d+)$");
     private static final Pattern CALL_BUTTON_PATTERN = Pattern.compile("^([ud])(\\d+)$");
     private static Terminal terminal;
+    private static final int MAX_MESSAGES = 5;
+    private static final List<String> lastMessages = new LinkedList<>();
 
     public static void main(String[] args) throws Exception {
 
@@ -38,15 +42,10 @@ public class ElevatorSim {
         try {
             int floors = Integer.parseInt(args[0]);
             int elevators = Integer.parseInt(args[1]);
-
             building = new Building(floors, elevators);
 
-            // Clear the screen and move cursor to top-left
             initTerminal();
-
-            // Thread: periodically refresh status below prompt
             startStatusThread();
-
             mainLoop();
         } catch (NumberFormatException e) {
             errorMessage = INVALID_NUMBER_FORMAT + "\n" + EXAMPLE_USAGE;
@@ -115,7 +114,10 @@ public class ElevatorSim {
         Matcher callButtonCommand = CALL_BUTTON_PATTERN.matcher(input);
         if (callButtonCommand.matches()) {
             handleCallButtonCommand(callButtonCommand);
+            return;
         }
+
+        addMessage("Error: Invalid command.");
     }
 
     private static void handleCallButtonCommand(Matcher matcher) {
@@ -126,15 +128,14 @@ public class ElevatorSim {
             FloorNumber targetFloor = getFloorNumber(Integer.parseInt(floorNumber));
 
             if (targetFloor == null) {
-                terminal.writer().println("Error: Floor " + floorNumber + " does not exist.");
+                addMessage("Error: Floor " + floorNumber + " does not exist.");
                 return;
             }
 
             // NEXT STEP: update act on the call button press
         } catch (NumberFormatException e) {
-            terminal.writer().println("Error: Invalid elevator or floor number format.");
+            addMessage("Error: Invalid elevator or floor number format.");
         }
-
     }
 
     private static void handleElevatorButtonCommand(Matcher matcher) {
@@ -146,23 +147,23 @@ public class ElevatorSim {
             Elevator elevator = getElevator(elevatorId);
 
             if (elevator == null) {
-                terminal.writer().println("Error: Elevator " + elevatorId + " does not exist.");
+                addMessage("Error: Elevator " + elevatorId + " does not exist.");
                 return;
             }
 
             FloorNumber targetFloor = getFloorNumber(floorNumber);
 
             if (targetFloor == null) {
-                terminal.writer().println("Error: Floor " + floorNumber + " does not exist.");
+                addMessage("Error: Floor " + floorNumber + " does not exist.");
                 return;
             }
 
             // Press the button
             elevator.getButtonPanel().pressButton(targetFloor);
-            terminal.writer().println("✅ Pressed floor " + floorNumber + " button in elevator " + elevatorId);
+            addMessage("✅ Pressed floor " + floorNumber + " button in elevator " + elevatorId);
 
         } catch (NumberFormatException e) {
-            terminal.writer().println("Error: Invalid elevator or floor number format.");
+            addMessage("Error: Invalid elevator or floor number format.");
         }
     }
 
@@ -195,12 +196,29 @@ public class ElevatorSim {
         positionTerminalForOutput();
 
         showExamples();
+        showLastMessages();
 
         building.displayState(terminal);
 
         // Restore cursor back to prompt
         terminal.puts(InfoCmp.Capability.restore_cursor);
         terminal.flush();
+    }
+
+    private static void addMessage(String message) {
+        String timestamp = new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date());
+        message = "[" + timestamp + "] " + message;
+        if (lastMessages.size() == MAX_MESSAGES) {
+            lastMessages.removeFirst();
+        }
+        lastMessages.add(message);
+    }
+
+    private static void showLastMessages() {
+        terminal.writer().println("Last messages:");
+        for (String message : lastMessages) {
+            terminal.writer().println(message);
+        }
     }
 
     private static void showExamples() {
