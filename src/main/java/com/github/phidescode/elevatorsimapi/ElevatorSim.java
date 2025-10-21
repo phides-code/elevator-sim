@@ -168,22 +168,18 @@ public class ElevatorSim {
     }
 
     private static FloorNumber getFloorNumber(int floorNumber) {
-        // Find the floor number
-        FloorNumber targetFloor = building.getFloors().stream()
+        return building.getFloors().stream()
                 .map(Floor::getFloorNumber)
                 .filter(fn -> fn.value().equals(String.valueOf(floorNumber)))
                 .findFirst()
                 .orElse(null);
-        return targetFloor;
     }
 
     private static Elevator getElevator(int elevatorId) {
-        // Find the elevator
-        Elevator elevator = building.getElevators().stream()
+        return building.getElevators().stream()
                 .filter(e -> e.getId() == elevatorId)
                 .findFirst()
                 .orElse(null);
-        return elevator;
     }
 
     private static void initTerminal() {
