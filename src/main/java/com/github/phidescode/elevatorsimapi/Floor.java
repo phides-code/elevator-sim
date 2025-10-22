@@ -67,8 +67,8 @@ public class Floor {
      */
     public String toTerminalString() {
         String floorNum = floorNumber.value();
-        String upStatus = callButton.isUpPressed() ? "🔴 PRESSED" : "⚪";
-        String downStatus = callButton.isDownPressed() ? "🔴 PRESSED" : "⚪";
+        String upStatus = callButton.isUpPressed() ? "◉" : "◯";
+        String downStatus = callButton.isDownPressed() ? "◉" : "◯";
         String indicator = switch (directionIndicator) {
             case UP ->
                 "⬆️  UP";

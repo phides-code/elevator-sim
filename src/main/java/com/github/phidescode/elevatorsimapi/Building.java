@@ -1,13 +1,13 @@
 package com.github.phidescode.elevatorsimapi;
 
-import org.jline.terminal.Terminal;
-
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+
+import org.jline.terminal.Terminal;
 
 /**
  * Represents the entire building, containing all floors and elevators.
@@ -82,9 +82,9 @@ public class Building {
 
         // Display floors from top to bottom (highest floor first)
         terminal.writer().println("\n📋 FLOORS:");
-        terminal.writer().println("┌─────┬─────────┬─────────┬──────────────┐");
-        terminal.writer().println("│Floor│   UP    │  DOWN   │   Indicator  │");
-        terminal.writer().println("├─────┼─────────┼─────────┼──────────────┤");
+        terminal.writer().println("┌─────┬────────┬────────┬──────────────┐");
+        terminal.writer().println("│Floor│   UP   │  DOWN  │   Indicator  │");
+        terminal.writer().println("├─────┼────────┼────────┼──────────────┤");
 
         // Display floors in reverse order (top floor first)
         for (int i = floors.size() - 1; i >= 0; i--) {
@@ -92,7 +92,7 @@ public class Building {
             terminal.writer().println(floor.toTerminalString());
         }
 
-        terminal.writer().println("└─────┴─────────┴─────────┴──────────────┘");
+        terminal.writer().println("└─────┴────────┴────────┴──────────────┘");
 
         // Display elevators
         terminal.writer().println("\n🛗 ELEVATORS:");

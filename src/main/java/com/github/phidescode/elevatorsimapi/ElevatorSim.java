@@ -132,7 +132,25 @@ public class ElevatorSim {
                 return;
             }
 
-            // NEXT STEP: update act on the call button press
+            Floor floor = building.getFloors().stream()
+                    .filter(f -> f.getFloorNumber().equals(targetFloor))
+                    .findFirst()
+                    .orElse(null);
+
+            if (floor == null) { // Should not happen if getFloorNumber returned non-null
+                addMessage("Error: Internal error, floor object not found.");
+                return;
+            }
+
+            if ("u".equals(callDirection)) {
+                floor.getCallButton().setUpPressed(true);
+                addMessage("✅ Pressed UP button on floor " + floorNumber);
+                return;
+            }
+
+            floor.getCallButton().setDownPressed(true);
+            addMessage("✅ Pressed DOWN button on floor " + floorNumber);
+
         } catch (NumberFormatException e) {
             addMessage("Error: Invalid elevator or floor number format.");
         }
