@@ -3,6 +3,9 @@ package com.github.phidescode.elevatorsimapi;
 import java.io.IOException;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -25,6 +28,7 @@ public class ElevatorSim {
     private static final Pattern ELEVATOR_BUTTON_PATTERN = Pattern.compile("^e(\\d+)f(\\d+)$");
     private static final Pattern CALL_BUTTON_PATTERN = Pattern.compile("^([ud])(\\d+)$");
     private static Terminal terminal;
+    private static ScheduledExecutorService statusScheduler;
     private static final int MAX_MESSAGES = 5;
     private static final List<String> lastMessages = new LinkedList<>();
 
@@ -57,6 +61,9 @@ public class ElevatorSim {
     }
 
     private static void wrapUp(String errorMessage) throws IOException {
+        if (statusScheduler != null) {
+            statusScheduler.shutdownNow();
+        }
         terminal.puts(InfoCmp.Capability.clear_screen);
         terminal.writer().println(errorMessage + "\nExiting...");
         terminal.flush();
@@ -64,17 +71,13 @@ public class ElevatorSim {
     }
 
     private static void startStatusThread() {
-        Thread statusThread = new Thread(() -> {
-            while (running) {
-                loadStatusSection();
-                try {
-                    Thread.sleep(MILLIS);
-                } catch (InterruptedException ignored) {
-                }
-            }
+        statusScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "elevator-status");
+            t.setDaemon(true);
+            return t;
         });
-        statusThread.setDaemon(true);
-        statusThread.start();
+        statusScheduler.scheduleAtFixedRate(
+                ElevatorSim::loadStatusSection, 0, MILLIS, TimeUnit.MILLISECONDS);
     }
 
     private static void mainLoop() {
