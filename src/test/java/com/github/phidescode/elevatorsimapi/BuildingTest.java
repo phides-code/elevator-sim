@@ -32,7 +32,8 @@ class BuildingTest {
     @Test
     void whenBuildingIsCreatedWithLessThanTwoFloors_itThrowsException() {
         // when & then
-        assertThrows(IllegalArgumentException.class, () -> new Building(1, 5));
+        IllegalArgumentException exception = assertThrows(IllegalArgumentException.class, () -> new Building(1, 5));
+        assertThat(exception.getMessage()).isEqualTo("Building must have at least 2 floors.");
     }
 
     @Test
@@ -41,9 +42,10 @@ class BuildingTest {
         Building building = new Building(5, 2);
 
         // when & then
-        assertThrows(UnsupportedOperationException.class, () -> {
+        UnsupportedOperationException exception = assertThrows(UnsupportedOperationException.class, () -> {
             building.getFloors().add(new Floor(new FloorNumber("6")));
         });
+        assertThat(exception).isNotNull();
     }
 
     @Test
@@ -52,8 +54,9 @@ class BuildingTest {
         Building building = new Building(5, 2);
 
         // when & then
-        assertThrows(UnsupportedOperationException.class, () -> {
+        UnsupportedOperationException exception = assertThrows(UnsupportedOperationException.class, () -> {
             building.getElevators().add(null);
         });
+        assertThat(exception).isNotNull();
     }
 }
