@@ -1,9 +1,9 @@
 package com.github.phidescode.elevatorsimapi;
 
-import org.junit.jupiter.api.Test;
-
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import org.junit.jupiter.api.Test;
 
 class BuildingTest {
 
@@ -58,5 +58,49 @@ class BuildingTest {
             building.getElevators().add(null);
         });
         assertThat(exception).isNotNull();
+    }
+
+    @Test
+    void addPerson_placesPersonOnStartFloor() {
+        Building building = new Building(10, 3);
+        FloorNumber start = new FloorNumber("2");
+        FloorNumber destination = new FloorNumber("7");
+
+        building.addPerson(start, destination, "Alice");
+
+        Floor floorTwo = building.getFloors().stream()
+                .filter(f -> f.getFloorNumber().equals(start))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(floorTwo.getPeople()).hasSize(1);
+
+        Person person = floorTwo.getPeople().getFirst();
+        assertThat(person.getName()).isEqualTo("Alice");
+        assertThat(person.getStartFloor()).isEqualTo(start);
+        assertThat(person.getDestinationFloor()).isEqualTo(destination);
+        assertThat(person.getLocation()).isEqualTo(new FloorLocation(start));
+    }
+
+    @Test
+    void addPerson_whenStartEqualsDestination_throws() {
+        Building building = new Building(10, 3);
+        FloorNumber floor = new FloorNumber("2");
+
+        assertThatThrownBy(() -> building.addPerson(floor, floor, "Alice"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("destination");
+    }
+
+    @Test
+    void addPerson_whenFloorDoesNotExist_throws() {
+        Building building = new Building(10, 3);
+
+        assertThatThrownBy(() -> building.addPerson(
+                new FloorNumber("2"),
+                new FloorNumber("99"),
+                "Alice"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("99");
     }
 }

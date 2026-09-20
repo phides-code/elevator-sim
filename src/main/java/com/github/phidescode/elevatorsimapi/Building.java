@@ -22,7 +22,7 @@ public class Building {
      * Constructs a new Building with a specified number of floors and
      * elevators.
      *
-     * @param numberOfFloors    The total number of floors in the building.
+     * @param numberOfFloors The total number of floors in the building.
      * @param numberOfElevators The total number of elevators in the building.
      */
     public Building(int numberOfFloors, int numberOfElevators) {
@@ -69,6 +69,18 @@ public class Building {
         return Collections.unmodifiableList(elevators);
     }
 
+    public void addPerson(FloorNumber start, FloorNumber destination, String name) {
+        if (start.equals(destination)) {
+            throw new IllegalArgumentException("Start and destination must be different.");
+        }
+
+        Floor startFloor = findFloor(start);
+        findFloor(destination);
+
+        Person person = new Person(name, start, destination, new FloorLocation(start));
+        startFloor.addPerson(person);
+    }
+
     /**
      * Displays the current state of the building in a terminal-friendly format.
      */
@@ -103,9 +115,12 @@ public class Building {
         for (Elevator elevator : elevators) {
             String id = String.valueOf(elevator.getId());
             String status = switch (elevator.getStatus()) {
-                case IDLE -> "😴 IDLE";
-                case MOVING -> "🏃 MOVING";
-                case STOPPED -> "🛑 STOPPED";
+                case IDLE ->
+                    "😴 IDLE";
+                case MOVING ->
+                    "🏃 MOVING";
+                case STOPPED ->
+                    "🛑 STOPPED";
             };
             String doors = elevator.getDoorStatus() == DoorStatus.DOORS_OPEN ? "🚪 OPEN" : "🚪 SHUT";
             String current = elevator.getCurrentFloor().value();
@@ -128,5 +143,13 @@ public class Building {
 
         terminal.writer().println("└─────┴─────────┴─────────┴─────────┴─────────────┴──────────────┘");
         terminal.writer().println("=".repeat(60));
+    }
+
+    private Floor findFloor(FloorNumber floorNumber) {
+        return floors.stream()
+                .filter(floor -> floor.getFloorNumber().equals(floorNumber))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                "Floor " + floorNumber.value() + " does not exist."));
     }
 }
