@@ -1,5 +1,9 @@
 package com.github.phidescode.elevatorsimapi;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Represents a single floor in the building. Each floor has a unique number, a
  * set of call buttons, and a direction indicator light.
@@ -9,6 +13,7 @@ public class Floor {
     private final FloorNumber floorNumber;
     private final CallButton callButton;
     private DirectionIndicator directionIndicator;
+    private final List<Person> peopleOnFloor;
 
     /**
      * Constructs a new Floor.
@@ -19,6 +24,7 @@ public class Floor {
         this.floorNumber = floorNumber;
         this.callButton = new CallButton();
         this.directionIndicator = DirectionIndicator.OFF; // The indicator is initially off.
+        this.peopleOnFloor = new ArrayList<>();
     }
 
     /**
@@ -48,6 +54,10 @@ public class Floor {
         return directionIndicator;
     }
 
+    public List<Person> getPeople() {
+        return Collections.unmodifiableList(peopleOnFloor);
+    }
+
     /**
      * Sets the state of the direction indicator light. This would be controlled
      * by an approaching elevator.
@@ -56,6 +66,11 @@ public class Floor {
      */
     public void setDirectionIndicator(DirectionIndicator directionIndicator) {
         this.directionIndicator = directionIndicator;
+    }
+
+    public void addPerson(Person person) {
+        this.peopleOnFloor.add(person);
+        person.setLocation(new FloorLocation(this.floorNumber));
     }
 
     /**
