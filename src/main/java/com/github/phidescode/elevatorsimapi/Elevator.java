@@ -1,5 +1,9 @@
 package com.github.phidescode.elevatorsimapi;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Represents a single elevator car within the building.
  */
@@ -11,13 +15,15 @@ public class Elevator {
     private DoorStatus doorStatus;
     private FloorNumber currentFloor;
     private FloorNumber destinationFloor; // Can be null if IDLE
+    private final List<Person> peopleInElevator;
 
     /**
-     * Constructs a new Elevator with a unique identifier and its own internal button panel.
-     * An elevator starts in an IDLE state with its doors shut at a specified floor.
+     * Constructs a new Elevator with a unique identifier and its own internal
+     * button panel. An elevator starts in an IDLE state with its doors shut at
+     * a specified floor.
      *
-     * @param id            The unique ID for this elevator.
-     * @param buttonPanel   The button panel for this elevator.
+     * @param id The unique ID for this elevator.
+     * @param buttonPanel The button panel for this elevator.
      * @param startingFloor The initial floor the elevator is on.
      */
     public Elevator(int id, ButtonPanel buttonPanel, FloorNumber startingFloor) {
@@ -27,6 +33,7 @@ public class Elevator {
         this.doorStatus = DoorStatus.DOORS_SHUT;
         this.currentFloor = startingFloor;
         this.destinationFloor = null;
+        this.peopleInElevator = new ArrayList<>();
     }
 
     /**
@@ -93,7 +100,8 @@ public class Elevator {
     }
 
     /**
-     * Sets the current floor of the elevator. This should be updated as it moves.
+     * Sets the current floor of the elevator. This should be updated as it
+     * moves.
      *
      * @param currentFloor The new current floor.
      */
@@ -119,15 +127,24 @@ public class Elevator {
         this.destinationFloor = destinationFloor;
     }
 
+    public void addPerson(Person person) {
+        this.peopleInElevator.add(person);
+        person.setLocation(new ElevatorLocation(this.id));
+    }
+
+    public List<Person> getPeople() {
+        return Collections.unmodifiableList(peopleInElevator);
+    }
+
     @Override
     public String toString() {
-        return "Elevator{" +
-                "id=" + id +
-                ", status=" + status +
-                ", doorStatus=" + doorStatus +
-                ", currentFloor=" + currentFloor.value() +
-                ", destination=" + (destinationFloor != null ? destinationFloor.value() : "none") +
-                ", " + buttonPanel +
-                '}';
+        return "Elevator{"
+                + "id=" + id
+                + ", status=" + status
+                + ", doorStatus=" + doorStatus
+                + ", currentFloor=" + currentFloor.value()
+                + ", destination=" + (destinationFloor != null ? destinationFloor.value() : "none")
+                + ", " + buttonPanel
+                + '}';
     }
 }
