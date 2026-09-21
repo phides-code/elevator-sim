@@ -3,6 +3,7 @@ package com.github.phidescode.elevatorsimapi;
 import java.io.IOException;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -27,6 +28,13 @@ public class ElevatorSim {
     private static Building building;
     private static final Pattern ELEVATOR_BUTTON_PATTERN = Pattern.compile("^e(\\d+)f(\\d+)$");
     private static final Pattern CALL_BUTTON_PATTERN = Pattern.compile("^([ud])(\\d+)$");
+    private static final Pattern PERSON_PATTERN = Pattern.compile("^p(\\d+)d(\\d+)$");
+
+    private static final NameSource nameSource = new NameSource(
+            List.of("Alice", "Bob", "Carol", "Diego", "Elena", "Frank"),
+            new Random()
+    );
+
     private static Terminal terminal;
     private static ScheduledExecutorService statusScheduler;
     private static final int MAX_MESSAGES = 5;
@@ -120,6 +128,12 @@ public class ElevatorSim {
             return;
         }
 
+        Matcher personCommand = PERSON_PATTERN.matcher(input);
+        if (personCommand.matches()) {
+            handlePersonCommand(personCommand);
+            return;
+        }
+
         addMessage("Error: Invalid command.");
     }
 
@@ -185,6 +199,20 @@ public class ElevatorSim {
 
         } catch (NumberFormatException e) {
             addMessage("Error: Invalid elevator or floor number format.");
+        }
+    }
+
+    private static void handlePersonCommand(Matcher matcher) {
+        try {
+            FloorNumber start = new FloorNumber(matcher.group(1));
+            FloorNumber destination = new FloorNumber(matcher.group(2));
+            String name = nameSource.nextName();
+
+            building.addPerson(start, destination, name);
+            addMessage("✅ " + name + " waiting on floor " + start.value()
+                    + " → " + destination.value());
+        } catch (IllegalArgumentException e) {
+            addMessage("Error: " + e.getMessage());
         }
     }
 
