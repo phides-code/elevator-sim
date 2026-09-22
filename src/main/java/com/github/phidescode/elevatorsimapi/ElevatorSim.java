@@ -271,6 +271,7 @@ public class ElevatorSim {
         terminal.writer().println("e2f5  - Press floor 5 button in elevator 2");
         terminal.writer().println("u2    - Press call button Up on floor 2");
         terminal.writer().println("d4    - Press call button Down on floor 4");
+        terminal.writer().println("p2d7  - Place a person on floor 2 going to floor 7");
         terminal.writer().println("Q     - Quit");
     }
 

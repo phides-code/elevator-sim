@@ -1,5 +1,8 @@
 package com.github.phidescode.elevatorsimapi;
 
+import java.util.List;
+import java.util.stream.Collectors;
+
 public class Person {
 
     final private String name;
@@ -32,5 +35,19 @@ public class Person {
 
     public void setLocation(Location location) {
         this.location = location;
+    }
+
+    /** Compact trip label for terminal tables, e.g. {@code Alice→7}. */
+    public String toTripLabel() {
+        return name + "→" + destinationFloor.value();
+    }
+
+    public static String summarize(List<Person> people) {
+        if (people.isEmpty()) {
+            return "none";
+        }
+        return people.stream()
+                .map(Person::toTripLabel)
+                .collect(Collectors.joining(", "));
     }
 }

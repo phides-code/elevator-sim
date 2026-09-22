@@ -93,8 +93,8 @@ public class Floor {
                 "⚫ OFF";
         };
 
-        return String.format("│ %-3s │ %-6s │ %-6s │ %-11s │",
-                floorNum, upStatus, downStatus, indicator);
+        return String.format("│ %-3s │ %-6s │ %-6s │ %-11s │ %-20s │",
+                floorNum, upStatus, downStatus, indicator, Person.summarize(peopleOnFloor));
     }
 
     @Override

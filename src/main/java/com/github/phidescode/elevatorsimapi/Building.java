@@ -94,9 +94,9 @@ public class Building {
 
         // Display floors from top to bottom (highest floor first)
         terminal.writer().println("\n📋 FLOORS:");
-        terminal.writer().println("┌─────┬────────┬────────┬──────────────┐");
-        terminal.writer().println("│Floor│   UP   │  DOWN  │   Indicator  │");
-        terminal.writer().println("├─────┼────────┼────────┼──────────────┤");
+        terminal.writer().println("┌─────┬────────┬────────┬──────────────┬──────────────────────┐");
+        terminal.writer().println("│Floor│   UP   │  DOWN  │   Indicator  │        People        │");
+        terminal.writer().println("├─────┼────────┼────────┼──────────────┼──────────────────────┤");
 
         // Display floors in reverse order (top floor first)
         for (int i = floors.size() - 1; i >= 0; i--) {
@@ -104,13 +104,13 @@ public class Building {
             terminal.writer().println(floor.toTerminalString());
         }
 
-        terminal.writer().println("└─────┴────────┴────────┴──────────────┘");
+        terminal.writer().println("└─────┴────────┴────────┴──────────────┴──────────────────────┘");
 
         // Display elevators
         terminal.writer().println("\n🛗 ELEVATORS:");
-        terminal.writer().println("┌─────┬─────────┬─────────┬─────────┬─────────────┬──────────────┐");
-        terminal.writer().println("│ ID  │ Status  │ Doors   │ Current │ Destination │   Buttons    │");
-        terminal.writer().println("├─────┼─────────┼─────────┼─────────┼─────────────┼──────────────┤");
+        terminal.writer().println("┌─────┬─────────┬─────────┬─────────┬─────────────┬──────────────┬──────────────────────┐");
+        terminal.writer().println("│ ID  │ Status  │ Doors   │ Current │ Destination │   Buttons    │        People        │");
+        terminal.writer().println("├─────┼─────────┼─────────┼─────────┼─────────────┼──────────────┼──────────────────────┤");
 
         for (Elevator elevator : elevators) {
             String id = String.valueOf(elevator.getId());
@@ -137,11 +137,13 @@ public class Building {
                 buttons += "...";
             }
 
-            terminal.writer().printf("│ %-3s │ %-7s │ %-7s │ %-7s │ %-11s │ %-12s │%n",
-                    id, status, doors, current, destination, buttons);
+            String people = Person.summarize(elevator.getPeople());
+
+            terminal.writer().printf("│ %-3s │ %-7s │ %-7s │ %-7s │ %-11s │ %-12s │ %-20s │%n",
+                    id, status, doors, current, destination, buttons, people);
         }
 
-        terminal.writer().println("└─────┴─────────┴─────────┴─────────┴─────────────┴──────────────┘");
+        terminal.writer().println("└─────┴─────────┴─────────┴─────────┴─────────────┴──────────────┴──────────────────────┘");
         terminal.writer().println("=".repeat(60));
     }
 

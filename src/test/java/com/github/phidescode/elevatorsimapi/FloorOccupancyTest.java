@@ -15,12 +15,24 @@ public class FloorOccupancyTest {
                 "Alice",
                 floorTwo,
                 floorSeven,
-                new FloorLocation(floorTwo) // fine as a starter; addPerson will own the truth
+                new FloorLocation(floorTwo)
         );
 
         floor.addPerson(person);
 
         assertThat(floor.getPeople()).containsExactly(person);
         assertThat(person.getLocation()).isEqualTo(new FloorLocation(floorTwo));
+    }
+
+    @Test
+    void toTerminalString_includesWaitingPeople() {
+        FloorNumber two = new FloorNumber("2");
+        FloorNumber seven = new FloorNumber("7");
+        Floor floor = new Floor(two);
+        floor.addPerson(new Person("Alice", two, seven, new FloorLocation(two)));
+
+        String line = floor.toTerminalString();
+
+        assertThat(line).contains("Alice→7");
     }
 }
