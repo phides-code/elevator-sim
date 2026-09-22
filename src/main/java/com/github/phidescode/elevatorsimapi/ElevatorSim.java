@@ -20,8 +20,10 @@ import org.jline.utils.InfoCmp;
 public class ElevatorSim {
 
     public static final int MILLIS = 500;
-    public static final String INVALID_ARGUMENTS = "Usage: java SimulationMain <number_of_floors> <number_of_elevators>";
-    public static final String EXAMPLE_USAGE = "Example: java SimulationMain 10 3";
+    public static final String INVALID_ARGUMENTS
+            = "Usage: java ElevatorSim <number_of_floors> <number_of_elevators>";
+    public static final String EXAMPLE_USAGE
+            = "Example: java ElevatorSim 10 3";
     public static final String INVALID_NUMBER_FORMAT = "Error: Invalid number format. Please provide valid integers.";
     private static volatile boolean running = true;
 
