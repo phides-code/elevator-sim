@@ -58,6 +58,7 @@ public class Person {
         if (people.isEmpty()) {
             return "none";
         }
+
         return people.stream()
                 .map(Person::toTripLabel)
                 .collect(Collectors.joining(", "));

@@ -101,7 +101,9 @@ public class Building {
         // Display floors in reverse order (top floor first)
         for (int i = floors.size() - 1; i >= 0; i--) {
             Floor floor = floors.get(i);
-            terminal.writer().println(floor.toTerminalString());
+            for (String line : floor.toTerminalLines()) {
+                terminal.writer().println(line);
+            }
         }
 
         terminal.writer().println("└─────┴────────┴────────┴──────────────┴──────────────────────┘");
@@ -115,14 +117,11 @@ public class Building {
         for (Elevator elevator : elevators) {
             String id = String.valueOf(elevator.getId());
             String status = switch (elevator.getStatus()) {
-                case IDLE ->
-                    "😴 IDLE";
-                case MOVING ->
-                    "🏃 MOVING";
-                case STOPPED ->
-                    "🛑 STOPPED";
+                case IDLE -> "IDLE";
+                case MOVING -> "MOVING";
+                case STOPPED -> "STOPPED";
             };
-            String doors = elevator.getDoorStatus() == DoorStatus.DOORS_OPEN ? "🚪 OPEN" : "🚪 SHUT";
+            String doors = elevator.getDoorStatus() == DoorStatus.DOORS_OPEN ? "OPEN" : "SHUT";
             String current = elevator.getCurrentFloor().value();
             FloorNumber destinationFloor = elevator.getDestinationFloor();
             String destination = destinationFloor != null ? destinationFloor.value() : "---";

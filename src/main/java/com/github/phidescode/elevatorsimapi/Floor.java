@@ -81,20 +81,7 @@ public class Floor {
      * direction indicator.
      */
     public String toTerminalString() {
-        String floorNum = floorNumber.value();
-        String upStatus = callButton.isUpPressed() ? "◉" : "◯";
-        String downStatus = callButton.isDownPressed() ? "◉" : "◯";
-        String indicator = switch (directionIndicator) {
-            case UP ->
-                "⬆️  UP";
-            case DOWN ->
-                "⬇️  DOWN";
-            case OFF ->
-                "⚫ OFF";
-        };
-
-        return String.format("│ %-3s │ %-6s │ %-6s │ %-11s │ %-20s │",
-                floorNum, upStatus, downStatus, indicator, Person.summarize(peopleOnFloor));
+        return toTerminalLines().getFirst();
     }
 
     @Override
@@ -104,5 +91,38 @@ public class Floor {
                 + ", callButton=" + callButton
                 + ", directionIndicator=" + directionIndicator
                 + '}';
+    }
+
+    public List<String> toTerminalLines() {
+        List<String> labels = Person.tripLabels(peopleOnFloor);
+        String upStatus = callButton.isUpPressed() ? "*" : "o";
+        String downStatus = callButton.isDownPressed() ? "*" : "o";
+        String indicator = switch (directionIndicator) {
+            case UP ->
+                "UP";
+            case DOWN ->
+                "DOWN";
+            case OFF ->
+                "OFF";
+        };
+
+        List<String> lines = new ArrayList<>();
+        for (int i = 0; i < labels.size(); i++) {
+            String peopleCell = labels.get(i);
+            if (i == 0) {
+                lines.add(String.format(
+                        "│ %-3s │ %-6s │ %-6s │ %-12s │ %-20s │",
+                        floorNumber.value(),
+                        upStatus,
+                        downStatus,
+                        indicator,
+                        peopleCell));
+            } else {
+                lines.add(String.format(
+                        "│ %-3s │ %-6s │ %-6s │ %-12s │ %-20s │",
+                        "", "", "", "", peopleCell));
+            }
+        }
+        return lines;
     }
 }
