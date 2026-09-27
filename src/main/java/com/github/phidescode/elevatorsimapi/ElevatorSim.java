@@ -17,14 +17,28 @@ import org.jline.terminal.Terminal;
 import org.jline.terminal.TerminalBuilder;
 import org.jline.utils.InfoCmp;
 
+/**
+ * Interactive terminal UI for the elevator simulation. Parses user commands,
+ * updates the {@link Building}, and refreshes status on a fixed interval.
+ *
+ * <p>Usage: {@code java ElevatorSim <number_of_floors> <number_of_elevators>}
+ */
 public class ElevatorSim {
 
+    /** Interval between status redraws, in milliseconds. */
     public static final int MILLIS = 500;
+
+    /** Message shown when CLI arguments are missing. */
     public static final String INVALID_ARGUMENTS
             = "Usage: java ElevatorSim <number_of_floors> <number_of_elevators>";
+
+    /** Example invocation shown with usage errors. */
     public static final String EXAMPLE_USAGE
             = "Example: java ElevatorSim 10 3";
+
+    /** Message shown when floors/elevators args are not integers. */
     public static final String INVALID_NUMBER_FORMAT = "Error: Invalid number format. Please provide valid integers.";
+
     private static volatile boolean running = true;
 
     private static Building building;
@@ -42,6 +56,13 @@ public class ElevatorSim {
     private static final int MAX_MESSAGES = 5;
     private static final List<String> lastMessages = new LinkedList<>();
 
+    /**
+     * Starts the simulation: builds the building from args, runs the input loop,
+     * and shuts down cleanly on quit or error.
+     *
+     * @param args {@code args[0]} = floor count, {@code args[1]} = elevator count
+     * @throws Exception if the terminal cannot be opened or closed
+     */
     public static void main(String[] args) throws Exception {
 
         terminal = TerminalBuilder.terminal();
@@ -70,6 +91,12 @@ public class ElevatorSim {
         }
     }
 
+    /**
+     * Stops the status scheduler, prints an exit message, and closes the terminal.
+     *
+     * @param errorMessage Optional error text to show before exiting (may be empty)
+     * @throws IOException if the terminal fails to close
+     */
     private static void wrapUp(String errorMessage) throws IOException {
         if (statusScheduler != null) {
             statusScheduler.shutdownNow();
@@ -80,6 +107,9 @@ public class ElevatorSim {
         terminal.close();
     }
 
+    /**
+     * Starts a daemon scheduler that redraws the status section every {@link #MILLIS}.
+     */
     private static void startStatusThread() {
         statusScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
             Thread t = new Thread(r, "elevator-status");
@@ -90,6 +120,10 @@ public class ElevatorSim {
                 ElevatorSim::loadStatusSection, 0, MILLIS, TimeUnit.MILLISECONDS);
     }
 
+    /**
+     * Reads lines from the user until quit or Ctrl-C. Keeps the prompt on the
+     * first terminal line.
+     */
     private static void mainLoop() {
         LineReader reader = LineReaderBuilder.builder()
                 .terminal(terminal)
@@ -112,6 +146,13 @@ public class ElevatorSim {
         }
     }
 
+    /**
+     * Dispatches a single command line to the matching handler, or records an
+     * invalid-command message. Recognizes quit, elevator buttons ({@code e2f5}),
+     * call buttons ({@code u2}/{@code d4}), and people ({@code p2d7}).
+     *
+     * @param input Normalized (lowercased, trimmed) user input
+     */
     private static void processInput(String input) {
         if (input == null || input.trim().equals("quit") || input.trim().equals("q")) {
             running = false;
@@ -139,6 +180,12 @@ public class ElevatorSim {
         addMessage("Error: Invalid command.");
     }
 
+    /**
+     * Presses a hall call button (up or down) on the requested floor.
+     *
+     * @param matcher Match of {@link #CALL_BUTTON_PATTERN}; group 1 is direction,
+     *                group 2 is floor number
+     */
     private static void handleCallButtonCommand(Matcher matcher) {
         try {
             String callDirection = matcher.group(1);
@@ -175,6 +222,12 @@ public class ElevatorSim {
         }
     }
 
+    /**
+     * Presses a floor button inside an elevator car.
+     *
+     * @param matcher Match of {@link #ELEVATOR_BUTTON_PATTERN}; group 1 is
+     *                elevator id, group 2 is floor number
+     */
     private static void handleElevatorButtonCommand(Matcher matcher) {
 
         try {
@@ -204,6 +257,12 @@ public class ElevatorSim {
         }
     }
 
+    /**
+     * Places a randomly named person on a start floor with a destination.
+     *
+     * @param matcher Match of {@link #PERSON_PATTERN}; group 1 is start floor,
+     *                group 2 is destination floor
+     */
     private static void handlePersonCommand(Matcher matcher) {
         try {
             FloorNumber start = new FloorNumber(matcher.group(1));
@@ -218,6 +277,12 @@ public class ElevatorSim {
         }
     }
 
+    /**
+     * Finds a floor number in the building by its numeric value.
+     *
+     * @param floorNumber Numeric floor label (e.g. 2 for {@code "2"})
+     * @return The matching {@link FloorNumber}, or {@code null} if none exists
+     */
     private static FloorNumber getFloorNumber(int floorNumber) {
         return building.getFloors().stream()
                 .map(Floor::getFloorNumber)
@@ -226,6 +291,12 @@ public class ElevatorSim {
                 .orElse(null);
     }
 
+    /**
+     * Finds an elevator by id.
+     *
+     * @param elevatorId Elevator identifier
+     * @return The matching elevator, or {@code null} if none exists
+     */
     private static Elevator getElevator(int elevatorId) {
         return building.getElevators().stream()
                 .filter(e -> e.getId() == elevatorId)
@@ -233,12 +304,18 @@ public class ElevatorSim {
                 .orElse(null);
     }
 
+    /**
+     * Moves the cursor to the prompt line and clears to the end of that line.
+     */
     private static void initTerminal() {
         terminal.puts(InfoCmp.Capability.cursor_address, 0, 0);
         terminal.puts(InfoCmp.Capability.clr_eol);
         terminal.flush();
     }
 
+    /**
+     * Redraws examples, recent messages, and building status below the prompt.
+     */
     private static void loadStatusSection() {
         positionTerminalForOutput();
 
@@ -252,6 +329,12 @@ public class ElevatorSim {
         terminal.flush();
     }
 
+    /**
+     * Appends a timestamped message to the rolling message list (capped at
+     * {@link #MAX_MESSAGES}).
+     *
+     * @param message Human-readable status or error text
+     */
     private static void addMessage(String message) {
         String timestamp = new java.text.SimpleDateFormat("HH:mm:ss").format(new java.util.Date());
         message = "[" + timestamp + "] " + message;
@@ -261,6 +344,9 @@ public class ElevatorSim {
         lastMessages.add(message);
     }
 
+    /**
+     * Prints the recent message log to the terminal.
+     */
     private static void showLastMessages() {
         terminal.writer().println("Last messages:");
         for (String message : lastMessages) {
@@ -268,6 +354,9 @@ public class ElevatorSim {
         }
     }
 
+    /**
+     * Prints short examples of supported commands.
+     */
     private static void showExamples() {
         terminal.writer().println("Example commands:");
         terminal.writer().println("e2f5  - Press floor 5 button in elevator 2");
@@ -277,6 +366,10 @@ public class ElevatorSim {
         terminal.writer().println("Q     - Quit");
     }
 
+    /**
+     * Saves the prompt cursor position and moves below it, clearing the status
+     * area so it can be redrawn.
+     */
     private static void positionTerminalForOutput() {
         // Save cursor position (where prompt is)
         terminal.puts(InfoCmp.Capability.save_cursor);

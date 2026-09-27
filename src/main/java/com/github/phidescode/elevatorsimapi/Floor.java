@@ -10,6 +10,7 @@ import java.util.List;
  */
 public class Floor {
 
+    private static final String FORMAT_STRING = "│ %-3s │ %-6s │ %-6s │ %-12s │ %-20s │";
     private final FloorNumber floorNumber;
     private final CallButton callButton;
     private DirectionIndicator directionIndicator;
@@ -54,6 +55,11 @@ public class Floor {
         return directionIndicator;
     }
 
+    /**
+     * Gets the people currently on this floor.
+     *
+     * @return An unmodifiable list of people waiting on this floor.
+     */
     public List<Person> getPeople() {
         return Collections.unmodifiableList(peopleOnFloor);
     }
@@ -68,20 +74,14 @@ public class Floor {
         this.directionIndicator = directionIndicator;
     }
 
+    /**
+     * Places a person on this floor and updates their location.
+     *
+     * @param person The person to add.
+     */
     public void addPerson(Person person) {
         this.peopleOnFloor.add(person);
         person.setLocation(new FloorLocation(this.floorNumber));
-    }
-
-    /**
-     * Returns a formatted string representation of this floor for terminal
-     * display.
-     *
-     * @return A formatted string showing floor number, button states, and
-     * direction indicator.
-     */
-    public String toTerminalString() {
-        return toTerminalLines().getFirst();
     }
 
     @Override
@@ -93,6 +93,13 @@ public class Floor {
                 + '}';
     }
 
+    /**
+     * Formats this floor for the status table. The first line includes floor
+     * state and the first person (or {@code none}); additional people each get
+     * their own continuation line with blank leading columns.
+     *
+     * @return One or more table rows ready to print.
+     */
     public List<String> toTerminalLines() {
         List<String> labels = Person.tripLabels(peopleOnFloor);
         String upStatus = callButton.isUpPressed() ? "*" : "o";
@@ -111,7 +118,7 @@ public class Floor {
             String peopleCell = labels.get(i);
             if (i == 0) {
                 lines.add(String.format(
-                        "│ %-3s │ %-6s │ %-6s │ %-12s │ %-20s │",
+                        FORMAT_STRING,
                         floorNumber.value(),
                         upStatus,
                         downStatus,
@@ -119,7 +126,7 @@ public class Floor {
                         peopleCell));
             } else {
                 lines.add(String.format(
-                        "│ %-3s │ %-6s │ %-6s │ %-12s │ %-20s │",
+                        FORMAT_STRING,
                         "", "", "", "", peopleCell));
             }
         }

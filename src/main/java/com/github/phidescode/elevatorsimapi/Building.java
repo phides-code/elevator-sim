@@ -69,6 +69,15 @@ public class Building {
         return Collections.unmodifiableList(elevators);
     }
 
+    /**
+     * Creates a person and places them on the start floor.
+     *
+     * @param start       Floor where the person appears.
+     * @param destination Floor they want to reach (must differ from start).
+     * @param name        Display name for the person.
+     * @throws IllegalArgumentException if start equals destination, or either
+     *                                  floor does not exist in this building.
+     */
     public void addPerson(FloorNumber start, FloorNumber destination, String name) {
         if (start.equals(destination)) {
             throw new IllegalArgumentException("Start and destination must be different.");
@@ -83,6 +92,8 @@ public class Building {
 
     /**
      * Displays the current state of the building in a terminal-friendly format.
+     *
+     * @param terminal The terminal to write status tables to.
      */
     public void displayState(Terminal terminal) {
         LocalDateTime now = LocalDateTime.now();
@@ -115,37 +126,22 @@ public class Building {
         terminal.writer().println("├─────┼─────────┼─────────┼─────────┼─────────────┼──────────────┼──────────────────────┤");
 
         for (Elevator elevator : elevators) {
-            String id = String.valueOf(elevator.getId());
-            String status = switch (elevator.getStatus()) {
-                case IDLE -> "IDLE";
-                case MOVING -> "MOVING";
-                case STOPPED -> "STOPPED";
-            };
-            String doors = elevator.getDoorStatus() == DoorStatus.DOORS_OPEN ? "OPEN" : "SHUT";
-            String current = elevator.getCurrentFloor().value();
-            FloorNumber destinationFloor = elevator.getDestinationFloor();
-            String destination = destinationFloor != null ? destinationFloor.value() : "---";
-
-            // Show pressed buttons (limited to first 3 for display)
-            String buttons = elevator.getButtonPanel().getPressedFloors().stream()
-                    .map(FloorNumber::value)
-                    .limit(3)
-                    .reduce((a, b) -> a + "," + b)
-                    .orElse("none");
-            if (elevator.getButtonPanel().getPressedFloors().size() > 3) {
-                buttons += "...";
+            for (String line : elevator.toTerminalLines()) {
+                terminal.writer().println(line);
             }
-
-            String people = Person.summarize(elevator.getPeople());
-
-            terminal.writer().printf("│ %-3s │ %-7s │ %-7s │ %-7s │ %-11s │ %-12s │ %-20s │%n",
-                    id, status, doors, current, destination, buttons, people);
         }
 
         terminal.writer().println("└─────┴─────────┴─────────┴─────────┴─────────────┴──────────────┴──────────────────────┘");
         terminal.writer().println("=".repeat(60));
     }
 
+    /**
+     * Looks up a floor by number.
+     *
+     * @param floorNumber The floor identifier to find.
+     * @return The matching floor.
+     * @throws IllegalArgumentException if no such floor exists.
+     */
     private Floor findFloor(FloorNumber floorNumber) {
         return floors.stream()
                 .filter(floor -> floor.getFloorNumber().equals(floorNumber))

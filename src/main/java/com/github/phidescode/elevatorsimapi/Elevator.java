@@ -9,6 +9,8 @@ import java.util.List;
  */
 public class Elevator {
 
+    private static final String FORMAT_STRING = "│ %-3s │ %-7s │ %-7s │ %-7s │ %-11s │ %-12s │ %-20s │";
+
     private final int id;
     private final ButtonPanel buttonPanel;
     private ElevatorStatus status;
@@ -127,11 +129,21 @@ public class Elevator {
         this.destinationFloor = destinationFloor;
     }
 
+    /**
+     * Places a person in this elevator and updates their location.
+     *
+     * @param person The person to add.
+     */
     public void addPerson(Person person) {
         this.peopleInElevator.add(person);
         person.setLocation(new ElevatorLocation(this.id));
     }
 
+    /**
+     * Gets the people currently riding this elevator.
+     *
+     * @return An unmodifiable list of people in the car.
+     */
     public List<Person> getPeople() {
         return Collections.unmodifiableList(peopleInElevator);
     }
@@ -146,5 +158,61 @@ public class Elevator {
                 + ", destination=" + (destinationFloor != null ? destinationFloor.value() : "none")
                 + ", " + buttonPanel
                 + '}';
+    }
+
+    /**
+     * Formats this elevator for the status table. The first line includes car
+     * state and the first rider (or {@code none}); additional riders each get
+     * their own continuation line with blank leading columns.
+     *
+     * @return One or more table rows ready to print.
+     */
+    public List<String> toTerminalLines() {
+        List<String> labels = Person.tripLabels(peopleInElevator);
+
+        String statusLabel = switch (status) {
+            case IDLE ->
+                "IDLE";
+            case MOVING ->
+                "MOVING";
+            case STOPPED ->
+                "STOPPED";
+        };
+        String doors = doorStatus == DoorStatus.DOORS_OPEN ? "OPEN" : "SHUT";
+        String destination = destinationFloor != null ? destinationFloor.value() : "---";
+
+        // Show pressed buttons (limited to first 3 for display)
+        String buttons = buttonPanel.getPressedFloors().stream()
+                .map(FloorNumber::value)
+                .limit(3)
+                .reduce((a, b) -> a + "," + b)
+                .orElse("none");
+        if (buttonPanel.getPressedFloors().size() > 3) {
+            buttons += "...";
+        }
+
+        List<String> lines = new ArrayList<>();
+
+        for (int i = 0; i < labels.size(); i++) {
+            String peopleCell = labels.get(i);
+
+            if (i == 0) {
+                lines.add(String.format(FORMAT_STRING,
+                        String.valueOf(id),
+                        statusLabel,
+                        doors,
+                        currentFloor.value(),
+                        destination,
+                        buttons,
+                        peopleCell
+                ));
+            } else {
+                lines.add(String.format(FORMAT_STRING,
+                        "", "", "", "", "", "",
+                        peopleCell));
+            }
+        }
+
+        return lines;
     }
 }

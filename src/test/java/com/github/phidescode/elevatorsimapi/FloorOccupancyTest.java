@@ -27,18 +27,6 @@ public class FloorOccupancyTest {
     }
 
     @Test
-    void toTerminalString_includesWaitingPeople() {
-        FloorNumber two = new FloorNumber("2");
-        FloorNumber seven = new FloorNumber("7");
-        Floor floor = new Floor(two);
-        floor.addPerson(new Person("Alice", two, seven, new FloorLocation(two)));
-
-        String line = floor.toTerminalString();
-
-        assertThat(line).contains("Alice→7");
-    }
-
-    @Test
     void toTerminalLines_whenEmpty_singleLineWithNone() {
         Floor floor = new Floor(new FloorNumber("2"));
 
