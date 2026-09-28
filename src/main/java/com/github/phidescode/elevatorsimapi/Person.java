@@ -3,8 +3,8 @@ package com.github.phidescode.elevatorsimapi;
 import java.util.List;
 
 /**
- * A person traveling between floors. Tracks their trip and current location
- * (on a floor or in an elevator).
+ * A person traveling between floors. Tracks their trip and current location (on
+ * a floor or in an elevator).
  */
 public class Person {
 
@@ -16,10 +16,10 @@ public class Person {
     /**
      * Creates a person with a trip and an initial location.
      *
-     * @param name        The person's display name.
-     * @param start       The floor where their trip begins.
+     * @param name The person's display name.
+     * @param start The floor where their trip begins.
      * @param destination The floor they want to reach.
-     * @param location    Where they currently are.
+     * @param location Where they currently are.
      */
     public Person(String name, FloorNumber start, FloorNumber destination, Location location) {
         this.name = name;

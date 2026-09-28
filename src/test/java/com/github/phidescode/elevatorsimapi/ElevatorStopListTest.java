@@ -1,0 +1,23 @@
+package com.github.phidescode.elevatorsimapi;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+
+class ElevatorStopListTest {
+
+    @Test
+    void requestStop_whenIdle_setsDirectionAndNextStop() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber five = new FloorNumber("5");
+        ButtonPanel panel = new ButtonPanel(List.of(one, five));
+        Elevator elevator = new Elevator(1, panel, one);
+
+        elevator.requestStop(five);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(elevator.nextStop()).isEqualTo(five);
+        assertThat(elevator.getStops()).containsExactly(five);
+    }
+}

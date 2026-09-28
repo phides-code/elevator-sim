@@ -18,6 +18,8 @@ public class Elevator {
     private FloorNumber currentFloor;
     private FloorNumber destinationFloor; // Can be null if IDLE
     private final List<Person> peopleInElevator;
+    private DirectionIndicator travelDirection;
+    private final List<FloorNumber> stopList;
 
     /**
      * Constructs a new Elevator with a unique identifier and its own internal
@@ -36,6 +38,8 @@ public class Elevator {
         this.currentFloor = startingFloor;
         this.destinationFloor = null;
         this.peopleInElevator = new ArrayList<>();
+        this.travelDirection = DirectionIndicator.OFF;
+        this.stopList = new ArrayList<>();
     }
 
     /**
@@ -146,6 +150,34 @@ public class Elevator {
      */
     public List<Person> getPeople() {
         return Collections.unmodifiableList(peopleInElevator);
+    }
+
+    public DirectionIndicator getTravelDirection() {
+        return travelDirection;
+    }
+
+    public List<FloorNumber> getStops() {
+        return Collections.unmodifiableList(stopList);
+    }
+
+    public void requestStop(FloorNumber requestedFloor) {
+        if (travelDirection == DirectionIndicator.OFF) {
+            travelDirection = isAbove(requestedFloor, currentFloor)
+                    ? DirectionIndicator.UP
+                    : DirectionIndicator.DOWN;
+        }
+        if (!stopList.contains(requestedFloor)) {
+            stopList.add(requestedFloor);
+            // later: insert in SCAN order instead of plain add
+        }
+    }
+
+    public FloorNumber nextStop() {
+        return stopList.isEmpty() ? null : stopList.getFirst();
+    }
+
+    private boolean isAbove(FloorNumber a, FloorNumber b) {
+        return Integer.parseInt(a.value()) > Integer.parseInt(b.value());
     }
 
     @Override

@@ -1,9 +1,9 @@
 package com.github.phidescode.elevatorsimapi;
 
-import org.junit.jupiter.api.Test;
 import java.util.Collections;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
 
 class ElevatorTest {
 
