@@ -21,7 +21,7 @@ class ElevatorTest {
         assertThat(elevator.getStatus()).isEqualTo(ElevatorStatus.IDLE);
         assertThat(elevator.getDoorStatus()).isEqualTo(DoorStatus.DOORS_SHUT);
         assertThat(elevator.getCurrentFloor()).isEqualTo(startingFloor);
-        assertThat(elevator.getDestinationFloor()).isNull();
+        assertThat(elevator.getNextStop()).isNull();
         assertThat(elevator.getButtonPanel()).isEqualTo(panel);
     }
 }

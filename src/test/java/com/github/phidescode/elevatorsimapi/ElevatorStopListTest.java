@@ -17,7 +17,20 @@ class ElevatorStopListTest {
         elevator.requestStop(five);
 
         assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
-        assertThat(elevator.nextStop()).isEqualTo(five);
+        assertThat(elevator.getNextStop()).isEqualTo(five);
         assertThat(elevator.getStops()).containsExactly(five);
+    }
+
+    @Test
+    void requestStop_whenIdleOnSameFloor_doesNothing() {
+        FloorNumber one = new FloorNumber("1");
+        ButtonPanel panel = new ButtonPanel(List.of(one));
+        Elevator elevator = new Elevator(1, panel, one);
+
+        elevator.requestStop(one);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.OFF);
+        assertThat(elevator.getNextStop()).isNull();
+        assertThat(elevator.getStops()).isEmpty();
     }
 }

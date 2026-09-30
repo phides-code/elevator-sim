@@ -22,7 +22,7 @@ public class Building {
      * Constructs a new Building with a specified number of floors and
      * elevators.
      *
-     * @param numberOfFloors The total number of floors in the building.
+     * @param numberOfFloors    The total number of floors in the building.
      * @param numberOfElevators The total number of elevators in the building.
      */
     public Building(int numberOfFloors, int numberOfElevators) {
@@ -35,7 +35,8 @@ public class Building {
                 .mapToObj(i -> new Floor(new FloorNumber(String.valueOf(i))))
                 .collect(Collectors.toList());
 
-        // 2. Create elevators, giving each one its own button panel and a starting floor.
+        // 2. Create elevators, giving each one its own button panel and a starting
+        // floor.
         List<FloorNumber> floorNumbers = this.floors.stream()
                 .map(Floor::getFloorNumber)
                 .collect(Collectors.toList());
@@ -121,9 +122,12 @@ public class Building {
 
         // Display elevators
         terminal.writer().println("\n🛗 ELEVATORS:");
-        terminal.writer().println("┌─────┬─────────┬─────────┬─────────┬─────────────┬──────────────┬──────────────────────┐");
-        terminal.writer().println("│ ID  │ Status  │ Doors   │ Current │ Destination │   Buttons    │        People        │");
-        terminal.writer().println("├─────┼─────────┼─────────┼─────────┼─────────────┼──────────────┼──────────────────────┤");
+        terminal.writer()
+                .println("┌─────┬─────────┬─────────┬─────────┬───────────┬──────────────┬──────────────────────┐");
+        terminal.writer()
+                .println("│ ID  │ Status  │ Doors   │ Current │ Next Stop │   Buttons    │        People        │");
+        terminal.writer()
+                .println("├─────┼─────────┼─────────┼─────────┼───────────┼──────────────┼──────────────────────┤");
 
         for (Elevator elevator : elevators) {
             for (String line : elevator.toTerminalLines()) {
@@ -131,7 +135,8 @@ public class Building {
             }
         }
 
-        terminal.writer().println("└─────┴─────────┴─────────┴─────────┴─────────────┴──────────────┴──────────────────────┘");
+        terminal.writer()
+                .println("└─────┴─────────┴─────────┴─────────┴───────────┴──────────────┴──────────────────────┘");
         terminal.writer().println("=".repeat(60));
     }
 
@@ -147,6 +152,6 @@ public class Building {
                 .filter(floor -> floor.getFloorNumber().equals(floorNumber))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
-                "Floor " + floorNumber.value() + " does not exist."));
+                        "Floor " + floorNumber.value() + " does not exist."));
     }
 }

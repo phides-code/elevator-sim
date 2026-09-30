@@ -16,7 +16,6 @@ public class Elevator {
     private ElevatorStatus status;
     private DoorStatus doorStatus;
     private FloorNumber currentFloor;
-    private FloorNumber destinationFloor; // Can be null if IDLE
     private final List<Person> peopleInElevator;
     private DirectionIndicator travelDirection;
     private final List<FloorNumber> stopList;
@@ -26,8 +25,8 @@ public class Elevator {
      * button panel. An elevator starts in an IDLE state with its doors shut at
      * a specified floor.
      *
-     * @param id The unique ID for this elevator.
-     * @param buttonPanel The button panel for this elevator.
+     * @param id            The unique ID for this elevator.
+     * @param buttonPanel   The button panel for this elevator.
      * @param startingFloor The initial floor the elevator is on.
      */
     public Elevator(int id, ButtonPanel buttonPanel, FloorNumber startingFloor) {
@@ -36,7 +35,6 @@ public class Elevator {
         this.status = ElevatorStatus.IDLE;
         this.doorStatus = DoorStatus.DOORS_SHUT;
         this.currentFloor = startingFloor;
-        this.destinationFloor = null;
         this.peopleInElevator = new ArrayList<>();
         this.travelDirection = DirectionIndicator.OFF;
         this.stopList = new ArrayList<>();
@@ -116,21 +114,12 @@ public class Elevator {
     }
 
     /**
-     * Gets the elevator's primary destination.
+     * Next stop on the plan (first entry in the stop list).
      *
-     * @return The destination floor, or null if there is no destination.
+     * @return The next stop floor, or null if there are no stops.
      */
-    public FloorNumber getDestinationFloor() {
-        return destinationFloor;
-    }
-
-    /**
-     * Sets the elevator's primary destination.
-     *
-     * @param destinationFloor The new destination, or null to clear it.
-     */
-    public void setDestinationFloor(FloorNumber destinationFloor) {
-        this.destinationFloor = destinationFloor;
+    public FloorNumber getNextStop() {
+        return stopList.isEmpty() ? null : stopList.getFirst();
     }
 
     /**
@@ -161,6 +150,10 @@ public class Elevator {
     }
 
     public void requestStop(FloorNumber requestedFloor) {
+        if (requestedFloor.equals(currentFloor)) {
+            return;
+        }
+
         if (travelDirection == DirectionIndicator.OFF) {
             travelDirection = isAbove(requestedFloor, currentFloor)
                     ? DirectionIndicator.UP
@@ -172,22 +165,21 @@ public class Elevator {
         }
     }
 
-    public FloorNumber nextStop() {
-        return stopList.isEmpty() ? null : stopList.getFirst();
-    }
-
     private boolean isAbove(FloorNumber a, FloorNumber b) {
         return Integer.parseInt(a.value()) > Integer.parseInt(b.value());
     }
 
     @Override
     public String toString() {
+        FloorNumber nextStop = getNextStop();
+        String nextStopLabel = (nextStop != null ? nextStop.value() : "none");
+
         return "Elevator{"
                 + "id=" + id
                 + ", status=" + status
                 + ", doorStatus=" + doorStatus
                 + ", currentFloor=" + currentFloor.value()
-                + ", destination=" + (destinationFloor != null ? destinationFloor.value() : "none")
+                + ", nextStop=" + nextStopLabel
                 + ", " + buttonPanel
                 + '}';
     }
@@ -211,7 +203,8 @@ public class Elevator {
                 "STOPPED";
         };
         String doors = doorStatus == DoorStatus.DOORS_OPEN ? "OPEN" : "SHUT";
-        String destination = destinationFloor != null ? destinationFloor.value() : "---";
+        FloorNumber nextStop = getNextStop();
+        String nextStopLabel = (nextStop != null ? nextStop.value() : "none");
 
         // Show pressed buttons (limited to first 3 for display)
         String buttons = buttonPanel.getPressedFloors().stream()
@@ -234,10 +227,9 @@ public class Elevator {
                         statusLabel,
                         doors,
                         currentFloor.value(),
-                        destination,
+                        nextStopLabel,
                         buttons,
-                        peopleCell
-                ));
+                        peopleCell));
             } else {
                 lines.add(String.format(FORMAT_STRING,
                         "", "", "", "", "", "",
