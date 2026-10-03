@@ -11,6 +11,7 @@ import org.jline.terminal.Terminal;
 
 /**
  * Represents the entire building, containing all floors and elevators.
+ * Floors are numbered from 1 (lowest) upward. Every elevator starts on floor 1.
  */
 public class Building {
 
@@ -30,24 +31,20 @@ public class Building {
             throw new IllegalArgumentException("Building must have at least 2 floors.");
         }
 
-        // 1. Create floors first, using the new FloorNumber type.
+        // Floors 1..N (1 is always the lowest).
         this.floors = IntStream.rangeClosed(1, numberOfFloors)
                 .mapToObj(i -> new Floor(new FloorNumber(String.valueOf(i))))
                 .collect(Collectors.toList());
 
-        // 2. Create elevators, giving each one its own button panel and a starting
-        // floor.
+        // Each elevator gets a full button panel and starts on floor 1.
         List<FloorNumber> floorNumbers = this.floors.stream()
                 .map(Floor::getFloorNumber)
                 .collect(Collectors.toList());
 
-        // All elevators will start on the first floor.
-        FloorNumber startingFloor = this.floors.get(0).getFloorNumber();
-
         this.elevators = IntStream.rangeClosed(1, numberOfElevators)
                 .mapToObj(id -> {
                     ButtonPanel panel = new ButtonPanel(floorNumbers);
-                    return new Elevator(id, panel, startingFloor);
+                    return new Elevator(id, panel);
                 })
                 .collect(Collectors.toList());
     }

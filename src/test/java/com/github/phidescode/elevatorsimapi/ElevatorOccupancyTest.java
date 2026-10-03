@@ -12,7 +12,7 @@ public class ElevatorOccupancyTest {
         FloorNumber floorOne = new FloorNumber("1");
         FloorNumber floorSeven = new FloorNumber("7");
         ButtonPanel panel = new ButtonPanel(List.of(floorOne, floorSeven));
-        Elevator elevator = new Elevator(1, panel, floorOne);
+        Elevator elevator = new Elevator(1, panel);
 
         Person person = new Person("Alice", floorOne, floorSeven, new FloorLocation(floorOne));
 
@@ -26,7 +26,7 @@ public class ElevatorOccupancyTest {
     void toTerminalLines_whenEmpty_singleLineWithNone() {
         FloorNumber floorOne = new FloorNumber("1");
         ButtonPanel panel = new ButtonPanel(List.of(floorOne));
-        Elevator elevator = new Elevator(1, panel, floorOne);
+        Elevator elevator = new Elevator(1, panel);
         List<String> lines = elevator.toTerminalLines();
         assertThat(lines).hasSize(1);
         assertThat(lines.getFirst()).contains("none");
@@ -40,7 +40,7 @@ public class ElevatorOccupancyTest {
         FloorNumber seven = new FloorNumber("7");
         FloorNumber three = new FloorNumber("3");
         ButtonPanel panel = new ButtonPanel(List.of(one));
-        Elevator elevator = new Elevator(1, panel, one);
+        Elevator elevator = new Elevator(1, panel);
 
         elevator.addPerson(new Person("Alice", two, seven, new FloorLocation(two)));
         elevator.addPerson(new Person("Bob", two, three, new FloorLocation(two)));

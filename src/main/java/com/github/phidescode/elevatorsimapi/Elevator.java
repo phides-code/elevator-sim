@@ -22,19 +22,18 @@ public class Elevator {
 
     /**
      * Constructs a new Elevator with a unique identifier and its own internal
-     * button panel. An elevator starts in an IDLE state with its doors shut at
-     * a specified floor.
+     * button panel. The car starts {@link ElevatorStatus#IDLE} with doors shut
+     * on the lowest floor, which is always {@code "1"}.
      *
-     * @param id            The unique ID for this elevator.
-     * @param buttonPanel   The button panel for this elevator.
-     * @param startingFloor The initial floor the elevator is on.
+     * @param id          The unique ID for this elevator.
+     * @param buttonPanel The button panel for this elevator.
      */
-    public Elevator(int id, ButtonPanel buttonPanel, FloorNumber startingFloor) {
+    public Elevator(int id, ButtonPanel buttonPanel) {
         this.id = id;
         this.buttonPanel = buttonPanel;
         this.status = ElevatorStatus.IDLE;
         this.doorStatus = DoorStatus.DOORS_SHUT;
-        this.currentFloor = startingFloor;
+        this.currentFloor = new FloorNumber("1");
         this.peopleInElevator = new ArrayList<>();
         this.travelDirection = DirectionIndicator.OFF;
         this.stopList = new ArrayList<>();

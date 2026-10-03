@@ -18,14 +18,15 @@ class BuildingTest {
     }
 
     @Test
-    void whenBuildingIsCreated_elevatorsStartOnFirstFloor() {
+    void whenBuildingIsCreated_elevatorsStartOnLowestFloor() {
         // when
         Building building = new Building(10, 3);
-        FloorNumber firstFloor = new FloorNumber("1");
+        FloorNumber lowestFloor = new FloorNumber("1");
 
         // then
+        assertThat(building.getFloors().getFirst().getFloorNumber()).isEqualTo(lowestFloor);
         assertThat(building.getElevators()).allSatisfy(elevator -> {
-            assertThat(elevator.getCurrentFloor()).isEqualTo(firstFloor);
+            assertThat(elevator.getCurrentFloor()).isEqualTo(lowestFloor);
         });
     }
 
