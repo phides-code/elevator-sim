@@ -2,10 +2,13 @@ package com.github.phidescode.elevatorsimapi;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 
 /**
- * Represents a single elevator car within the building.
+ * A single elevator car: status, doors, cabin panel, riders, travel direction,
+ * and an ordered stop list (SCAN: ascending when going up, descending when going
+ * down).
  */
 public class Elevator {
 
@@ -140,14 +143,33 @@ public class Elevator {
         return Collections.unmodifiableList(peopleInElevator);
     }
 
+    /**
+     * Gets the car's current travel direction.
+     *
+     * @return {@link DirectionIndicator#UP}, {@link DirectionIndicator#DOWN},
+     *         or {@link DirectionIndicator#OFF} when idle with no plan.
+     */
     public DirectionIndicator getTravelDirection() {
         return travelDirection;
     }
 
+    /**
+     * Gets the ordered list of floors this car still plans to serve.
+     *
+     * @return An unmodifiable view of the stop list (nearest next stop first).
+     */
     public List<FloorNumber> getStops() {
         return Collections.unmodifiableList(stopList);
     }
 
+    /**
+     * Records a cabin stop request. Same-floor requests are ignored. When idle
+     * ({@link DirectionIndicator#OFF}), sets travel direction toward the
+     * request. While already directed, only floors ahead on that path are
+     * inserted into the stop list (opposite-direction requests are deferred).
+     *
+     * @param requestedFloor The floor to stop at.
+     */
     public void requestStop(FloorNumber requestedFloor) {
         if (requestedFloor.equals(currentFloor)) {
             return;
@@ -158,14 +180,40 @@ public class Elevator {
                     ? DirectionIndicator.UP
                     : DirectionIndicator.DOWN;
         }
-        if (!stopList.contains(requestedFloor)) {
+
+        if (!stopList.contains(requestedFloor) && isOnPath(requestedFloor)) {
             stopList.add(requestedFloor);
-            // later: insert in SCAN order instead of plain add
+            stopList.sort(stopOrder());
         }
     }
 
+    /**
+     * @return {@code true} if floor {@code a} is numerically above floor {@code b}.
+     */
     private boolean isAbove(FloorNumber a, FloorNumber b) {
         return Integer.parseInt(a.value()) > Integer.parseInt(b.value());
+    }
+
+    /**
+     * Whether {@code requestedFloor} lies ahead of {@link #currentFloor} in the
+     * current travel direction (below when going down, above when going up).
+     */
+    private boolean isOnPath(FloorNumber requestedFloor) {
+        return travelDirection == DirectionIndicator.DOWN
+                ? isAbove(currentFloor, requestedFloor)
+                : isAbove(requestedFloor, currentFloor);
+    }
+
+    /**
+     * Comparator for the stop list: ascending for UP, descending for DOWN so
+     * the next stop is always first.
+     */
+    private Comparator<FloorNumber> stopOrder() {
+        Comparator<FloorNumber> byFloorNumber = Comparator.comparingInt(
+                floor -> Integer.parseInt(floor.value()));
+        return travelDirection == DirectionIndicator.DOWN
+                ? byFloorNumber.reversed()
+                : byFloorNumber;
     }
 
     @Override
@@ -205,7 +253,6 @@ public class Elevator {
         FloorNumber nextStop = getNextStop();
         String nextStopLabel = (nextStop != null ? nextStop.value() : "none");
 
-        // Show pressed buttons (limited to first 3 for display)
         String buttons = buttonPanel.getPressedFloors().stream()
                 .map(FloorNumber::value)
                 .limit(3)
