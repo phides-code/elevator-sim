@@ -7,7 +7,8 @@ import java.util.List;
 
 /**
  * A single elevator car: status, doors, cabin panel, riders, travel direction,
- * and an ordered stop list (SCAN: ascending when going up, descending when going
+ * and an ordered stop list (SCAN: ascending when going up, descending when
+ * going
  * down).
  */
 public class Elevator {
@@ -185,6 +186,41 @@ public class Elevator {
             stopList.add(requestedFloor);
             stopList.sort(stopOrder());
         }
+    }
+
+    /**
+     * Leaves the current floor toward the next stop: status {@link ElevatorStatus#MOVING},
+     * doors shut. Clears only the hall call that matches {@link #travelDirection}, and
+     * turns the departure floor's direction indicator off.
+     *
+     * @param departureFloor The floor being left (hall call and indicator updated here).
+     */
+    public void depart(Floor departureFloor) {
+        setStatus(ElevatorStatus.MOVING);
+        setDoorStatus(DoorStatus.DOORS_SHUT);
+        CallButton hall = departureFloor.getCallButton();
+        if (travelDirection == DirectionIndicator.UP) {
+            hall.setUpPressed(false);
+        } else if (travelDirection == DirectionIndicator.DOWN) {
+            hall.setDownPressed(false);
+        }
+        departureFloor.setDirectionIndicator(DirectionIndicator.OFF);
+    }
+
+    /**
+     * Stops at the current floor: status {@link ElevatorStatus#STOPPED}, doors open.
+     * Clears the cabin button for this floor, removes it from the stop list, and sets
+     * the arrival floor's direction indicator to the car's travel direction.
+     *
+     * @param arrivalFloor The floor being served (direction indicator updated here).
+     */
+    public void arrive(Floor arrivalFloor) {
+        setStatus(ElevatorStatus.STOPPED);
+        setDoorStatus(DoorStatus.DOORS_OPEN);
+        buttonPanel.clearButton(currentFloor);
+        stopList.remove(currentFloor);
+
+        arrivalFloor.setDirectionIndicator(travelDirection);
     }
 
     /**
