@@ -66,11 +66,4 @@ public class ButtonPanel {
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
     }
-
-    @Override
-    public String toString() {
-        return "ButtonPanel{" +
-                "requests=" + getPressedFloors() +
-                '}';
-    }
 }

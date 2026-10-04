@@ -48,12 +48,4 @@ public class CallButton {
     public void setDownPressed(boolean downPressed) {
         this.downPressed = downPressed;
     }
-
-    @Override
-    public String toString() {
-        return "CallButton{" +
-                "up=" + upPressed +
-                ", down=" + downPressed +
-                '}';
-    }
 }

@@ -84,15 +84,6 @@ public class Floor {
         person.setLocation(new FloorLocation(this.floorNumber));
     }
 
-    @Override
-    public String toString() {
-        return "Floor{"
-                + "floorNumber=" + floorNumber.value()
-                + ", callButton=" + callButton
-                + ", directionIndicator=" + directionIndicator
-                + '}';
-    }
-
     /**
      * Formats this floor for the status table. The first line includes floor
      * state and the first person (or {@code none}); additional people each get

@@ -216,21 +216,6 @@ public class Elevator {
                 : byFloorNumber;
     }
 
-    @Override
-    public String toString() {
-        FloorNumber nextStop = getNextStop();
-        String nextStopLabel = (nextStop != null ? nextStop.value() : "none");
-
-        return "Elevator{"
-                + "id=" + id
-                + ", status=" + status
-                + ", doorStatus=" + doorStatus
-                + ", currentFloor=" + currentFloor.value()
-                + ", nextStop=" + nextStopLabel
-                + ", " + buttonPanel
-                + '}';
-    }
-
     /**
      * Formats this elevator for the status table. The first line includes car
      * state and the first rider (or {@code none}); additional riders each get
