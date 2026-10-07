@@ -177,9 +177,9 @@ public class Elevator {
         }
 
         if (travelDirection == DirectionIndicator.OFF) {
-            travelDirection = isAbove(requestedFloor, currentFloor)
+            setTravelDirection(isAbove(requestedFloor, currentFloor)
                     ? DirectionIndicator.UP
-                    : DirectionIndicator.DOWN;
+                    : DirectionIndicator.DOWN);
         }
 
         if (!stopList.contains(requestedFloor) && isOnPath(requestedFloor)) {
@@ -189,11 +189,13 @@ public class Elevator {
     }
 
     /**
-     * Leaves the current floor toward the next stop: status {@link ElevatorStatus#MOVING},
-     * doors shut. Clears only the hall call that matches {@link #travelDirection}, and
-     * turns the departure floor's direction indicator off.
+     * Leaves the current floor toward the next stop: status
+     * {@link ElevatorStatus#MOVING}, doors shut. Clears only the hall call that
+     * matches {@link #travelDirection}, and turns the departure floor's direction
+     * indicator off.
      *
-     * @param departureFloor The floor being left (hall call and indicator updated here).
+     * @param departureFloor The floor being left (hall call and indicator updated
+     *                       here).
      */
     public void depart(Floor departureFloor) {
         setStatus(ElevatorStatus.MOVING);
@@ -208,11 +210,13 @@ public class Elevator {
     }
 
     /**
-     * Stops at the current floor: status {@link ElevatorStatus#STOPPED}, doors open.
-     * Clears the cabin button for this floor, removes it from the stop list, and sets
-     * the arrival floor's direction indicator to the car's travel direction.
+     * Stops at the current floor: status {@link ElevatorStatus#STOPPED}, doors
+     * open. Clears the cabin button for this floor, removes it from the stop list,
+     * and sets the arrival floor's direction indicator to the car's travel
+     * direction.
      *
-     * @param arrivalFloor The floor being served (direction indicator updated here).
+     * @param arrivalFloor The floor being served (direction indicator updated
+     *                     here).
      */
     public void arrive(Floor arrivalFloor) {
         setStatus(ElevatorStatus.STOPPED);
@@ -221,6 +225,42 @@ public class Elevator {
         stopList.remove(currentFloor);
 
         arrivalFloor.setDirectionIndicator(travelDirection);
+    }
+
+    /**
+     * Moves the car one floor in the current travel direction. Does not arrive;
+     * the caller should invoke {@link #arrive(Floor)} when
+     * {@link #getCurrentFloor()} equals {@link #getNextStop()}.
+     */
+    public void advanceOneFloor() {
+        int increment = travelDirection == DirectionIndicator.DOWN ? -1 : 1;
+        FloorNumber nextFloor = new FloorNumber(
+                String.valueOf(Integer.parseInt(currentFloor.value()) + increment));
+        setCurrentFloor(nextFloor);
+    }
+
+    /**
+     * Ends the door dwell at the current floor. With no stops left the car parks:
+     * status {@link ElevatorStatus#IDLE}, doors shut, travel direction and floor
+     * indicator off. Otherwise it leaves for the next stop via
+     * {@link #depart(Floor)}, keeping its travel direction.
+     *
+     * @param floor The floor the car is dwelling at.
+     */
+    public void onDwellElapsed(Floor floor) {
+        if (stopList.isEmpty()) {
+            setStatus(ElevatorStatus.IDLE);
+            setDoorStatus(DoorStatus.DOORS_SHUT);
+            setTravelDirection(DirectionIndicator.OFF);
+            floor.setDirectionIndicator(DirectionIndicator.OFF);
+            return;
+        }
+
+        depart(floor);
+    }
+
+    private void setTravelDirection(DirectionIndicator travelDirection) {
+        this.travelDirection = travelDirection;
     }
 
     /**
