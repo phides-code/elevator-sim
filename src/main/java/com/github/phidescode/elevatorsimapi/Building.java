@@ -144,11 +144,26 @@ public class Building {
      * @return The matching floor.
      * @throws IllegalArgumentException if no such floor exists.
      */
-    private Floor findFloor(FloorNumber floorNumber) {
+    public Floor findFloor(FloorNumber floorNumber) {
         return floors.stream()
                 .filter(floor -> floor.getFloorNumber().equals(floorNumber))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Floor " + floorNumber.value() + " does not exist."));
+    }
+
+    /**
+     * Looks up an elevator by id.
+     *
+     * @param elevatorId The elevator id to find.
+     * @return The matching elevator.
+     * @throws IllegalArgumentException if no such elevator exists.
+     */
+    public Elevator findElevator(int elevatorId) {
+        return elevators.stream()
+                .filter(elevator -> elevator.getId() == elevatorId)
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Elevator " + elevatorId + " does not exist."));
     }
 }

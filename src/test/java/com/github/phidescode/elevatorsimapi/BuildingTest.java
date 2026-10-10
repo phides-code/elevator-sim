@@ -104,4 +104,40 @@ class BuildingTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("99");
     }
+
+    @Test
+    void findFloor_returnsMatchingFloor() {
+        Building building = new Building(10, 1);
+
+        Floor floor = building.findFloor(new FloorNumber("7"));
+
+        assertThat(floor.getFloorNumber()).isEqualTo(new FloorNumber("7"));
+    }
+
+    @Test
+    void findFloor_whenFloorDoesNotExist_throws() {
+        Building building = new Building(10, 1);
+
+        assertThatThrownBy(() -> building.findFloor(new FloorNumber("99")))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Floor 99");
+    }
+
+    @Test
+    void findElevator_returnsMatchingElevator() {
+        Building building = new Building(10, 3);
+
+        Elevator elevator = building.findElevator(2);
+
+        assertThat(elevator.getId()).isEqualTo(2);
+    }
+
+    @Test
+    void findElevator_whenElevatorDoesNotExist_throws() {
+        Building building = new Building(10, 3);
+
+        assertThatThrownBy(() -> building.findElevator(0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Elevator 0");
+    }
 }
