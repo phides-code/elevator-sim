@@ -1,0 +1,65 @@
+package com.github.phidescode.elevatorsimapi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+
+class ElevatorControllerTest {
+    @Test
+    void pressCabinButton_whenIdle_departsTowardRequestedFloor() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().get(0);
+        FloorNumber three = new FloorNumber("3");
+
+        controller.pressCabinButton(car.getId(), three);
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(car.getDoorStatus()).isEqualTo(DoorStatus.DOORS_SHUT);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(car.getNextStop()).isEqualTo(three);
+    }
+
+    @Test
+    void pressCabinButton_whenAlreadyMoving_addsStopWithoutDepartingAgain() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber two = new FloorNumber("2");
+        Floor floorTwo = building.findFloor(two);
+
+        floorTwo.getCallButton().setUpPressed(true);
+        floorTwo.getCallButton().setDownPressed(true);
+
+        controller.pressCabinButton(car.getId(), five);
+        car.setCurrentFloor(two);
+
+        controller.pressCabinButton(car.getId(), three);
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(car.getStops()).containsExactly(three, five);
+        assertThat(car.getNextStop()).isEqualTo(three);
+        assertThat(floorTwo.getCallButton().isUpPressed()).isTrue();
+        assertThat(floorTwo.getCallButton().isDownPressed()).isTrue();
+    }
+
+    @Test
+    void afterCabinDepart_oneFloorTick_advancesCurrentFloor() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+
+        controller.pressCabinButton(car.getId(), new FloorNumber("5"));
+        // car departed from 1 toward 5
+
+        scheduler.tickFloorAdvance(); // runs the pending +2s callback once
+
+        assertThat(car.getCurrentFloor()).isEqualTo(new FloorNumber("2"));
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+    }
+}
