@@ -39,10 +39,29 @@ public class ElevatorController {
             Floor departureFloor = building.findFloor(elevator.getCurrentFloor());
 
             elevator.depart(departureFloor);
-            scheduler.scheduleFloorAdvance(() -> {
-                elevator.advanceOneFloor();
-                // arrive-if-at-stop comes in a later test
+            scheduleNextFloorAdvance(elevator);
+        }
+    }
+
+    private void scheduleNextFloorAdvance(Elevator elevator) {
+        scheduler.scheduleFloorAdvance(() -> onFloorAdvance(elevator));
+    }
+
+    private void onFloorAdvance(Elevator elevator) {
+        elevator.advanceOneFloor();
+        if (elevator.getCurrentFloor().equals(elevator.getNextStop())) {
+            Floor arrivalFloor = building.findFloor(elevator.getCurrentFloor());
+
+            elevator.arrive(arrivalFloor);
+
+            scheduler.scheduleDwell(() -> {
+                elevator.onDwellElapsed(arrivalFloor);
+                if (elevator.getStatus() == ElevatorStatus.MOVING) {
+                    scheduleNextFloorAdvance(elevator);
+                }
             });
+        } else {
+            scheduleNextFloorAdvance(elevator);
         }
     }
 }
