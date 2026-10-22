@@ -11,8 +11,10 @@ public class ElevatorController {
     private final InstantMotionScheduler scheduler;
 
     /**
-     * @param building The building whose elevators and floors this controller
-     *                 drives.
+     * @param building  The building whose elevators and floors this controller
+     *                  drives.
+     * @param scheduler Runs floor advances and dwells when tests (or a live clock)
+     *                  tick it.
      */
     public ElevatorController(Building building, InstantMotionScheduler scheduler) {
         this.building = building;
@@ -33,20 +35,58 @@ public class ElevatorController {
         Elevator elevator = building.findElevator(elevatorId);
 
         elevator.getButtonPanel().pressButton(destinationFloorNumber);
-        elevator.requestStop(destinationFloorNumber);
 
-        if (elevator.getStatus() == ElevatorStatus.IDLE) {
-            Floor departureFloor = building.findFloor(elevator.getCurrentFloor());
+        assignStop(elevator, destinationFloorNumber);
+    }
 
-            elevator.depart(departureFloor);
-            scheduleNextFloorAdvance(elevator);
+    /**
+     * Handles a hall call: lights the up or down button on that floor and assigns
+     * the floor as a stop. An idle car departs toward it.
+     *
+     * @param callingFloorNumber The floor where the hall button was pressed.
+     * @param direction          {@link DirectionIndicator#UP} or
+     *                           {@link DirectionIndicator#DOWN}.
+     */
+    public void callHall(FloorNumber callingFloorNumber, DirectionIndicator direction) {
+        Floor callingFloor = building.findFloor(callingFloorNumber);
+
+        if (direction == DirectionIndicator.UP) {
+            callingFloor.getCallButton().setUpPressed(true);
+        } else if (direction == DirectionIndicator.DOWN) {
+            callingFloor.getCallButton().setDownPressed(true);
+        }
+
+        Elevator car = building.getElevators().getFirst();
+
+        assignStop(car, callingFloorNumber);
+    }
+
+    /**
+     * Records {@code floor} on the car. If the car is {@link ElevatorStatus#IDLE},
+     * departs from its current floor and schedules the first floor advance.
+     */
+    private void assignStop(Elevator car, FloorNumber floor) {
+        car.requestStop(floor);
+        if (car.getStatus() == ElevatorStatus.IDLE) {
+            Floor departureFloor = building.findFloor(car.getCurrentFloor());
+            car.depart(departureFloor);
+            scheduleNextFloorAdvance(car);
         }
     }
 
+    /**
+     * Queues one floor step for {@code elevator}. The step runs on the next
+     * floor-advance tick.
+     */
     private void scheduleNextFloorAdvance(Elevator elevator) {
         scheduler.scheduleFloorAdvance(() -> onFloorAdvance(elevator));
     }
 
+    /**
+     * Moves {@code elevator} one floor. Arrives and schedules a dwell when that
+     * floor is the next stop; otherwise queues another advance. After dwell, a car
+     * that is moving again gets another advance.
+     */
     private void onFloorAdvance(Elevator elevator) {
         elevator.advanceOneFloor();
         if (elevator.getCurrentFloor().equals(elevator.getNextStop())) {

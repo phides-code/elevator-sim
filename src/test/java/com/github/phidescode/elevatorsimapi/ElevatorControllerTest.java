@@ -55,9 +55,8 @@ class ElevatorControllerTest {
         Elevator car = building.getElevators().getFirst();
 
         controller.pressCabinButton(car.getId(), new FloorNumber("5"));
-        // car departed from 1 toward 5
 
-        scheduler.tickFloorAdvance(); // runs the pending +2s callback once
+        scheduler.tickFloorAdvance();
 
         assertThat(car.getCurrentFloor()).isEqualTo(new FloorNumber("2"));
         assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
@@ -108,8 +107,8 @@ class ElevatorControllerTest {
         Floor floorTwo = building.findFloor(two);
 
         controller.pressCabinButton(car.getId(), two);
-        scheduler.tickFloorAdvance(); // 1 → 2, arrive (STOPPED, doors open)
-        scheduler.tickDwell(); // end of 10s dwell
+        scheduler.tickFloorAdvance();
+        scheduler.tickDwell();
 
         assertThat(car.getStatus()).isEqualTo(ElevatorStatus.IDLE);
         assertThat(car.getDoorStatus()).isEqualTo(DoorStatus.DOORS_SHUT);
@@ -125,15 +124,31 @@ class ElevatorControllerTest {
         Elevator car = building.getElevators().getFirst();
 
         controller.pressCabinButton(car.getId(), new FloorNumber("2"));
-        controller.pressCabinButton(car.getId(), new FloorNumber("4")); // already moving after first — adds 4
-        scheduler.tickFloorAdvance(); // arrive 2
-        scheduler.tickDwell(); // should depart toward 4, not IDLE
+        controller.pressCabinButton(car.getId(), new FloorNumber("4"));
+        scheduler.tickFloorAdvance();
+        scheduler.tickDwell();
 
         assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
         assertThat(car.getNextStop()).isEqualTo(new FloorNumber("4"));
 
-        scheduler.tickFloorAdvance(); // must have been rescheduled
+        scheduler.tickFloorAdvance();
         assertThat(car.getCurrentFloor()).isEqualTo(new FloorNumber("3"));
         assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+    }
+
+    @Test
+    void callHall_whenOneIdleCar_departsTowardCall() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber three = new FloorNumber("3");
+
+        controller.callHall(three, DirectionIndicator.UP);
+
+        assertThat(building.findFloor(three).getCallButton().isUpPressed()).isTrue();
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(car.getNextStop()).isEqualTo(three);
     }
 }
