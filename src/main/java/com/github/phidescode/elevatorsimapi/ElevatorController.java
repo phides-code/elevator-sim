@@ -1,9 +1,13 @@
 package com.github.phidescode.elevatorsimapi;
 
+import java.util.Comparator;
+import java.util.Optional;
+
 /**
  * Coordinates elevator motion against the building: cabin and hall requests,
- * floor lookups, and depart/arrive side effects. Owns the path from a button
- * press to domain operations on {@link Elevator} and {@link Floor}.
+ * which car takes a hall call, and depart/arrive side effects. Owns the path
+ * from a button press to domain operations on {@link Elevator} and
+ * {@link Floor}.
  */
 public class ElevatorController {
 
@@ -41,13 +45,17 @@ public class ElevatorController {
 
     /**
      * Handles a hall call: lights the up or down button on that floor and assigns
-     * the floor as a stop. An idle car departs toward it.
+     * the floor as a stop when a car can take it. Prefers a car already moving in
+     * {@code direction} with the floor still ahead; otherwise the nearest idle
+     * car, and the lowest id when distances tie. If no car can take it, the
+     * button stays lit until a car becomes idle and picks it up. An idle car
+     * departs toward the call.
      *
      * @param callingFloorNumber The floor where the hall button was pressed.
      * @param direction          {@link DirectionIndicator#UP} or
      *                           {@link DirectionIndicator#DOWN}.
      */
-    public void callHall(FloorNumber callingFloorNumber, DirectionIndicator direction) {
+    public void handleHallCall(FloorNumber callingFloorNumber, DirectionIndicator direction) {
         Floor callingFloor = building.findFloor(callingFloorNumber);
 
         if (direction == DirectionIndicator.UP) {
@@ -56,9 +64,66 @@ public class ElevatorController {
             callingFloor.getCallButton().setDownPressed(true);
         }
 
-        Elevator car = building.getElevators().getFirst();
+        Optional<Elevator> car = getBestElevator(callingFloorNumber, direction);
+        car.ifPresent(chosen -> assignStop(chosen, callingFloorNumber));
+    }
 
-        assignStop(car, callingFloorNumber);
+    /**
+     * Chooses the car for a hall call: nearest car already moving in
+     * {@code direction} with the floor ahead, otherwise
+     * {@link #getNearestIdleElevator(FloorNumber)}. Empty when no car can take it.
+     */
+    private Optional<Elevator> getBestElevator(FloorNumber callingFloorNumber, DirectionIndicator direction) {
+        int call = Integer.parseInt(callingFloorNumber.value());
+
+        Optional<Elevator> enRoute = building.getElevators().stream()
+                .filter(car -> isAheadOnTrip(car, callingFloorNumber, direction))
+                .min(Comparator
+                        .comparingInt((Elevator car) -> distanceFrom(car, call))
+                        .thenComparingInt(Elevator::getId));
+
+        return enRoute.or(() -> getNearestIdleElevator(callingFloorNumber));
+    }
+
+    /**
+     * Nearest {@link ElevatorStatus#IDLE} car to {@code callingFloorNumber}.
+     * Equal distances go to the lowest id. Empty when no car is idle.
+     */
+    private Optional<Elevator> getNearestIdleElevator(FloorNumber callingFloorNumber) {
+        int call = Integer.parseInt(callingFloorNumber.value());
+
+        return building.getElevators().stream()
+                .filter(car -> car.getStatus() == ElevatorStatus.IDLE)
+                .min(Comparator
+                        .comparingInt((Elevator car) -> distanceFrom(car, call))
+                        .thenComparingInt(Elevator::getId));
+    }
+
+    /**
+     * Whether {@code car} is {@link ElevatorStatus#MOVING} in {@code direction}
+     * and {@code call} is still ahead of its current floor.
+     */
+    private boolean isAheadOnTrip(Elevator car, FloorNumber call, DirectionIndicator direction) {
+        if (car.getStatus() != ElevatorStatus.MOVING || car.getTravelDirection() != direction) {
+            return false;
+        }
+        int callFloor = floorValue(call);
+        int current = floorValue(car.getCurrentFloor());
+        return direction == DirectionIndicator.UP ? callFloor > current : callFloor < current;
+    }
+
+    /**
+     * @return The numeric value of {@code floor}.
+     */
+    private int floorValue(FloorNumber floor) {
+        return Integer.parseInt(floor.value());
+    }
+
+    /**
+     * @return How many floors {@code car} is from numeric floor {@code call}.
+     */
+    private int distanceFrom(Elevator car, int call) {
+        return Math.abs(floorValue(car.getCurrentFloor()) - call);
     }
 
     /**
@@ -85,7 +150,8 @@ public class ElevatorController {
     /**
      * Moves {@code elevator} one floor. Arrives and schedules a dwell when that
      * floor is the next stop; otherwise queues another advance. After dwell, a car
-     * that is moving again gets another advance.
+     * that is still moving gets another advance. A car that goes idle picks up the
+     * nearest lit hall call, if any.
      */
     private void onFloorAdvance(Elevator elevator) {
         elevator.advanceOneFloor();
@@ -98,10 +164,26 @@ public class ElevatorController {
                 elevator.onDwellElapsed(arrivalFloor);
                 if (elevator.getStatus() == ElevatorStatus.MOVING) {
                     scheduleNextFloorAdvance(elevator);
+                } else {
+                    assignWaitingHallCall(elevator);
                 }
             });
         } else {
             scheduleNextFloorAdvance(elevator);
         }
+    }
+
+    /**
+     * Assigns the lit hall call nearest to {@code car}. Does nothing when no call
+     * is lit. An idle car then departs toward that floor.
+     */
+    private void assignWaitingHallCall(Elevator car) {
+        int here = floorValue(car.getCurrentFloor());
+
+        building.getFloors().stream()
+                .filter(floor -> floor.getCallButton().isUpPressed()
+                        || floor.getCallButton().isDownPressed())
+                .min(Comparator.comparingInt(floor -> Math.abs(floorValue(floor.getFloorNumber()) - here)))
+                .ifPresent(floor -> assignStop(car, floor.getFloorNumber()));
     }
 }

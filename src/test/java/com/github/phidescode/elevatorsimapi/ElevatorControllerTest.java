@@ -144,11 +144,137 @@ class ElevatorControllerTest {
         Elevator car = building.getElevators().getFirst();
         FloorNumber three = new FloorNumber("3");
 
-        controller.callHall(three, DirectionIndicator.UP);
+        controller.handleHallCall(three, DirectionIndicator.UP);
 
         assertThat(building.findFloor(three).getCallButton().isUpPressed()).isTrue();
         assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
         assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
         assertThat(car.getNextStop()).isEqualTo(three);
+    }
+
+    @Test
+    void callHall_whenTwoIdleCars_assignsNearest() {
+        Building building = new Building(10, 2);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car1 = building.findElevator(1);
+        Elevator car2 = building.findElevator(2);
+        FloorNumber nine = new FloorNumber("9");
+
+        car2.setCurrentFloor(new FloorNumber("8"));
+
+        controller.handleHallCall(nine, DirectionIndicator.UP);
+
+        assertThat(car2.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(car2.getNextStop()).isEqualTo(nine);
+        assertThat(car1.getStatus()).isEqualTo(ElevatorStatus.IDLE);
+        assertThat(car1.getStops()).isEmpty();
+    }
+
+    @Test
+    void callHall_whenCarIsEnRouteSameDirection_prefersItOverNearerIdle() {
+        Building building = new Building(10, 2);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator nearerIdle = building.findElevator(1);
+        Elevator enRoute = building.findElevator(2);
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber ten = new FloorNumber("10");
+
+        nearerIdle.setCurrentFloor(new FloorNumber("4"));
+        controller.pressCabinButton(enRoute.getId(), ten);
+
+        controller.handleHallCall(five, DirectionIndicator.UP);
+
+        assertThat(enRoute.getStops()).containsExactly(five, ten);
+        assertThat(enRoute.getNextStop()).isEqualTo(five);
+        assertThat(nearerIdle.getStatus()).isEqualTo(ElevatorStatus.IDLE);
+        assertThat(nearerIdle.getStops()).isEmpty();
+    }
+
+    @Test
+    void callHall_whenNoCarCanTakeIt_leavesCallLit() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber eight = new FloorNumber("8");
+        FloorNumber five = new FloorNumber("5");
+
+        car.setCurrentFloor(eight);
+        controller.pressCabinButton(car.getId(), one);
+
+        controller.handleHallCall(five, DirectionIndicator.UP);
+
+        assertThat(building.findFloor(five).getCallButton().isUpPressed()).isTrue();
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(car.getStops()).containsExactly(one);
+    }
+
+    @Test
+    void callHall_whenTwoCarsEnRoute_assignsNearer() {
+        Building building = new Building(10, 2);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator farther = building.findElevator(1);
+        Elevator nearer = building.findElevator(2);
+        FloorNumber ten = new FloorNumber("10");
+        FloorNumber six = new FloorNumber("6");
+
+        farther.setCurrentFloor(new FloorNumber("2"));
+        nearer.setCurrentFloor(new FloorNumber("4"));
+        controller.pressCabinButton(farther.getId(), ten);
+        controller.pressCabinButton(nearer.getId(), ten);
+
+        controller.handleHallCall(six, DirectionIndicator.UP);
+
+        assertThat(nearer.getStops()).containsExactly(six, ten);
+        assertThat(farther.getStops()).containsExactly(ten);
+    }
+
+    @Test
+    void callHall_whenCarBecomesIdle_picksUpCallThatWasWaiting() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber two = new FloorNumber("2");
+        FloorNumber five = new FloorNumber("5");
+
+        car.setCurrentFloor(two);
+        controller.pressCabinButton(car.getId(), one);
+        controller.handleHallCall(five, DirectionIndicator.UP);
+
+        scheduler.tickFloorAdvance();
+        scheduler.tickDwell();
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(car.getNextStop()).isEqualTo(five);
+    }
+
+    @Test
+    void callHall_whenCarBecomesIdle_picksUpNearestWaitingCall() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber nine = new FloorNumber("9");
+        FloorNumber ten = new FloorNumber("10");
+        FloorNumber two = new FloorNumber("2");
+        FloorNumber eight = new FloorNumber("8");
+
+        car.setCurrentFloor(ten);
+        controller.pressCabinButton(car.getId(), nine);
+        controller.handleHallCall(two, DirectionIndicator.UP);
+        controller.handleHallCall(eight, DirectionIndicator.UP);
+
+        scheduler.tickFloorAdvance();
+        scheduler.tickDwell();
+
+        assertThat(car.getNextStop()).isEqualTo(eight);
     }
 }
