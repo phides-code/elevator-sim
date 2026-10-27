@@ -127,8 +127,9 @@ public class ElevatorController {
     }
 
     /**
-     * Records {@code floor} on the car. If the car is {@link ElevatorStatus#IDLE},
-     * departs from its current floor and schedules the first floor advance.
+     * Records {@code floor} on the car. If the car is {@link ElevatorStatus#IDLE}
+     * and the floor is not the one it is already on, departs and schedules the
+     * first floor advance.
      */
     private void assignStop(Elevator car, FloorNumber floor) {
         car.requestStop(floor);

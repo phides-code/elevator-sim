@@ -13,7 +13,7 @@ class ElevatorMovementTest {
         Elevator elevator = new Elevator(1, new ButtonPanel(List.of(one, five)));
         Floor departureFloor = new Floor(one);
 
-        elevator.requestStop(five); // UP, next stop 5; still IDLE, doors whatever default is
+        elevator.requestStop(five);
         elevator.depart(departureFloor);
 
         assertThat(elevator.getStatus()).isEqualTo(ElevatorStatus.MOVING);
@@ -33,12 +33,12 @@ class ElevatorMovementTest {
         departureFloor.getCallButton().setDownPressed(true);
         departureFloor.setDirectionIndicator(DirectionIndicator.UP);
 
-        elevator.requestStop(five); // travel UP
+        elevator.requestStop(five);
 
         elevator.depart(departureFloor);
 
         assertThat(departureFloor.getCallButton().isUpPressed()).isFalse();
-        assertThat(departureFloor.getCallButton().isDownPressed()).isTrue(); // leave the other alone
+        assertThat(departureFloor.getCallButton().isDownPressed()).isTrue();
         assertThat(departureFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.OFF);
     }
 
@@ -152,7 +152,6 @@ class ElevatorMovementTest {
         elevator.depart(departureFloor);
         elevator.setCurrentFloor(five);
         elevator.arrive(arrivalFloor);
-        // STOPPED, doors open, stops empty, indicator UP
 
         elevator.onDwellElapsed(arrivalFloor);
 

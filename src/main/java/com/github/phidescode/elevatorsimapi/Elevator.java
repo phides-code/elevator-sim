@@ -211,11 +211,12 @@ public class Elevator {
 
     /**
      * Stops at the current floor: status {@link ElevatorStatus#STOPPED}, doors
-     * open. Clears the cabin button for this floor, removes it from the stop list,
-     * and sets the arrival floor's direction indicator to the car's travel
-     * direction.
+     * open. Clears the cabin button for this floor and removes it from the stop
+     * list. When that empties the list and the opposite hall button is lit, the
+     * car reverses to serve that call and clears the button. The arrival floor's
+     * direction indicator is then set to the car's travel direction.
      *
-     * @param arrivalFloor The floor being served (direction indicator updated
+     * @param arrivalFloor The floor being served (hall call and indicator updated
      *                     here).
      */
     public void arrive(Floor arrivalFloor) {
@@ -321,7 +322,7 @@ public class Elevator {
         };
         String doors = doorStatus == DoorStatus.DOORS_OPEN ? "OPEN" : "SHUT";
         FloorNumber nextStop = getNextStop();
-        String nextStopLabel = (nextStop != null ? nextStop.value() : "none");
+        String nextStopLabel = (nextStop != null ? nextStop.value() : "---");
 
         String buttons = buttonPanel.getPressedFloors().stream()
                 .map(FloorNumber::value)
