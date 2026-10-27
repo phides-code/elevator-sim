@@ -12,7 +12,7 @@ import java.util.Optional;
 public class ElevatorController {
 
     private final Building building;
-    private final InstantMotionScheduler scheduler;
+    private final MotionScheduler scheduler;
 
     /**
      * @param building  The building whose elevators and floors this controller
@@ -20,7 +20,7 @@ public class ElevatorController {
      * @param scheduler Runs floor advances and dwells when tests (or a live clock)
      *                  tick it.
      */
-    public ElevatorController(Building building, InstantMotionScheduler scheduler) {
+    public ElevatorController(Building building, MotionScheduler scheduler) {
         this.building = building;
         this.scheduler = scheduler;
     }

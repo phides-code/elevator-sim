@@ -7,7 +7,7 @@ import java.util.List;
  * A tick-driven stand-in for the motion clock. Callers queue floor advances and
  * dwells; tests run them one at a time. There is no real delay.
  */
-public class InstantMotionScheduler {
+public class InstantMotionScheduler implements MotionScheduler {
     private final List<Runnable> floorAdvances = new ArrayList<>();
     private final List<Runnable> dwellCallbacks = new ArrayList<>();
 

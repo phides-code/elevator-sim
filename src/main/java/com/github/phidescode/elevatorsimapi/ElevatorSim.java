@@ -21,7 +21,8 @@ import org.jline.utils.InfoCmp;
  * Interactive terminal UI for the elevator simulation. Parses user commands,
  * updates the {@link Building}, and refreshes status on a fixed interval.
  *
- * <p>Usage: {@code java ElevatorSim <number_of_floors> <number_of_elevators>}
+ * <p>
+ * Usage: {@code java ElevatorSim <number_of_floors> <number_of_elevators>}
  */
 public class ElevatorSim {
 
@@ -29,12 +30,10 @@ public class ElevatorSim {
     public static final int MILLIS = 500;
 
     /** Message shown when CLI arguments are missing. */
-    public static final String INVALID_ARGUMENTS
-            = "Usage: java ElevatorSim <number_of_floors> <number_of_elevators>";
+    public static final String INVALID_ARGUMENTS = "Usage: java ElevatorSim <number_of_floors> <number_of_elevators>";
 
     /** Example invocation shown with usage errors. */
-    public static final String EXAMPLE_USAGE
-            = "Example: java ElevatorSim 10 3";
+    public static final String EXAMPLE_USAGE = "Example: java ElevatorSim 10 3";
 
     /** Message shown when floors/elevators args are not integers. */
     public static final String INVALID_NUMBER_FORMAT = "Error: Invalid number format. Please provide valid integers.";
@@ -42,17 +41,18 @@ public class ElevatorSim {
     private static volatile boolean running = true;
 
     private static Building building;
+    private static ElevatorController controller;
     private static final Pattern ELEVATOR_BUTTON_PATTERN = Pattern.compile("^e(\\d+)f(\\d+)$");
     private static final Pattern CALL_BUTTON_PATTERN = Pattern.compile("^([ud])(\\d+)$");
     private static final Pattern PERSON_PATTERN = Pattern.compile("^p(\\d+)d(\\d+)$");
 
     private static final NameSource nameSource = new NameSource(
             List.of("Alice", "Bob", "Carol", "Diego", "Elena", "Frank"),
-            new Random()
-    );
+            new Random());
 
     private static Terminal terminal;
     private static ScheduledExecutorService statusScheduler;
+    private static LiveMotionScheduler motionScheduler;
     private static final int MAX_MESSAGES = 5;
     private static final List<String> lastMessages = new LinkedList<>();
 
@@ -70,7 +70,7 @@ public class ElevatorSim {
 
         if (args.length < 2) {
             errorMessage = INVALID_ARGUMENTS + "\n" + EXAMPLE_USAGE;
-            wrapUp(errorMessage);
+            shutdownSim(errorMessage);
             return;
         }
 
@@ -78,6 +78,9 @@ public class ElevatorSim {
             int floors = Integer.parseInt(args[0]);
             int elevators = Integer.parseInt(args[1]);
             building = new Building(floors, elevators);
+
+            motionScheduler = new LiveMotionScheduler();
+            controller = new ElevatorController(building, motionScheduler);
 
             initTerminal();
             startStatusThread();
@@ -87,7 +90,7 @@ public class ElevatorSim {
         } catch (IllegalArgumentException e) {
             errorMessage = "Error: " + e.getMessage();
         } finally {
-            wrapUp(errorMessage);
+            shutdownSim(errorMessage);
         }
     }
 
@@ -97,9 +100,12 @@ public class ElevatorSim {
      * @param errorMessage Optional error text to show before exiting (may be empty)
      * @throws IOException if the terminal fails to close
      */
-    private static void wrapUp(String errorMessage) throws IOException {
+    private static void shutdownSim(String errorMessage) throws IOException {
         if (statusScheduler != null) {
             statusScheduler.shutdownNow();
+        }
+        if (motionScheduler != null) {
+            motionScheduler.shutdown();
         }
         terminal.puts(InfoCmp.Capability.clear_screen);
         terminal.writer().println(errorMessage + "\nExiting...");
@@ -108,7 +114,8 @@ public class ElevatorSim {
     }
 
     /**
-     * Starts a daemon scheduler that redraws the status section every {@link #MILLIS}.
+     * Starts a daemon scheduler that redraws the status section every
+     * {@link #MILLIS}.
      */
     private static void startStatusThread() {
         statusScheduler = Executors.newSingleThreadScheduledExecutor(r -> {
@@ -198,24 +205,13 @@ public class ElevatorSim {
                 return;
             }
 
-            Floor floor = building.getFloors().stream()
-                    .filter(f -> f.getFloorNumber().equals(targetFloor))
-                    .findFirst()
-                    .orElse(null);
+            DirectionIndicator direction = "u".equals(callDirection)
+                    ? DirectionIndicator.UP
+                    : DirectionIndicator.DOWN;
+            controller.handleHallCall(targetFloor, direction);
 
-            if (floor == null) { // Should not happen if getFloorNumber returned non-null
-                addMessage("Error: Internal error, floor object not found.");
-                return;
-            }
-
-            if ("u".equals(callDirection)) {
-                floor.getCallButton().setUpPressed(true);
-                addMessage("✅ Pressed UP button on floor " + floorNumber);
-                return;
-            }
-
-            floor.getCallButton().setDownPressed(true);
-            addMessage("✅ Pressed DOWN button on floor " + floorNumber);
+            String directionLabel = direction == DirectionIndicator.UP ? "UP" : "DOWN";
+            addMessage("✅ Pressed " + directionLabel + " button on floor " + floorNumber);
 
         } catch (NumberFormatException e) {
             addMessage("Error: Invalid elevator or floor number format.");
@@ -248,10 +244,8 @@ public class ElevatorSim {
                 return;
             }
 
-            // Press the button
-            elevator.getButtonPanel().pressButton(targetFloor);
+            controller.pressCabinButton(elevatorId, targetFloor);
             addMessage("✅ Pressed floor " + floorNumber + " button in elevator " + elevatorId);
-
         } catch (NumberFormatException e) {
             addMessage("Error: Invalid elevator or floor number format.");
         }
