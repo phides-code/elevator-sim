@@ -13,7 +13,7 @@ import java.util.List;
  */
 public class Elevator {
 
-    private static final String FORMAT_STRING = "│ %-3s │ %-7s │ %-7s │ %-7s │ %-11s │ %-12s │ %-20s │";
+    private static final String FORMAT_STRING = "│ %-3s │ %-7s │ %-7s │ %-7s │ %-9s │ %-12s │ %-20s │";
 
     private final int id;
     private final ButtonPanel buttonPanel;
@@ -223,6 +223,15 @@ public class Elevator {
         setDoorStatus(DoorStatus.DOORS_OPEN);
         buttonPanel.clearButton(currentFloor);
         stopList.remove(currentFloor);
+
+        CallButton hall = arrivalFloor.getCallButton();
+        if (stopList.isEmpty() && travelDirection == DirectionIndicator.UP && hall.isDownPressed()) {
+            setTravelDirection(DirectionIndicator.DOWN);
+            hall.setDownPressed(false);
+        } else if (stopList.isEmpty() && travelDirection == DirectionIndicator.DOWN && hall.isUpPressed()) {
+            setTravelDirection(DirectionIndicator.UP);
+            hall.setUpPressed(false);
+        }
 
         arrivalFloor.setDirectionIndicator(travelDirection);
     }

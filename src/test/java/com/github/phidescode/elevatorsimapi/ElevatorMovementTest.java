@@ -190,4 +190,22 @@ class ElevatorMovementTest {
         assertThat(thirdFloor.getCallButton().isUpPressed()).isFalse();
         assertThat(thirdFloor.getCallButton().isDownPressed()).isTrue();
     }
+
+    @Test
+    void arrive_atEndOfUpTrip_withDownHallCall_showsDownAndClearsButton() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber five = new FloorNumber("5");
+        Elevator elevator = new Elevator(1, new ButtonPanel(List.of(one, five)));
+        Floor arrivalFloor = new Floor(five);
+        arrivalFloor.getCallButton().setDownPressed(true);
+
+        elevator.requestStop(five);
+        elevator.setCurrentFloor(five);
+        elevator.arrive(arrivalFloor);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(arrivalFloor.getCallButton().isDownPressed()).isFalse();
+        assertThat(elevator.getStops()).isEmpty();
+    }
 }

@@ -277,4 +277,25 @@ class ElevatorControllerTest {
 
         assertThat(car.getNextStop()).isEqualTo(eight);
     }
+
+    @Test
+    void callHall_downCallApproachedFromBelow_staysIdleAfterDwell() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber five = new FloorNumber("5");
+
+        controller.handleHallCall(five, DirectionIndicator.DOWN);
+        for (int step = 0; step < 4; step++) {
+            scheduler.tickFloorAdvance();
+        }
+        scheduler.tickDwell();
+        scheduler.tickFloorAdvance();
+
+        assertThat(car.getCurrentFloor()).isEqualTo(five);
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.IDLE);
+        assertThat(building.findFloor(five).getCallButton().isDownPressed()).isFalse();
+        assertThat(building.findFloor(five).getDirectionIndicator()).isEqualTo(DirectionIndicator.OFF);
+    }
 }

@@ -132,7 +132,7 @@ public class ElevatorController {
      */
     private void assignStop(Elevator car, FloorNumber floor) {
         car.requestStop(floor);
-        if (car.getStatus() == ElevatorStatus.IDLE) {
+        if (car.getStatus() == ElevatorStatus.IDLE && car.getNextStop() != null) {
             Floor departureFloor = building.findFloor(car.getCurrentFloor());
             car.depart(departureFloor);
             scheduleNextFloorAdvance(car);
