@@ -211,6 +211,29 @@ public class Elevator {
     }
 
     /**
+     * Opens the doors for a hall call on the floor where this car is already
+     * idle. Direction becomes {@code direction}, status
+     * {@link ElevatorStatus#STOPPED}, doors open. The matching hall button is
+     * cleared and the floor indicator shows {@code direction}.
+     *
+     * @param floor     The floor the car is standing on.
+     * @param direction {@link DirectionIndicator#UP} or
+     *                  {@link DirectionIndicator#DOWN}.
+     */
+    public void openForHallCall(Floor floor, DirectionIndicator direction) {
+        setTravelDirection(direction);
+        setStatus(ElevatorStatus.STOPPED);
+        setDoorStatus(DoorStatus.DOORS_OPEN);
+        CallButton hall = floor.getCallButton();
+        if (direction == DirectionIndicator.UP) {
+            hall.setUpPressed(false);
+        } else if (direction == DirectionIndicator.DOWN) {
+            hall.setDownPressed(false);
+        }
+        floor.setDirectionIndicator(direction);
+    }
+
+    /**
      * Stops at the current floor: status {@link ElevatorStatus#STOPPED}, doors
      * open. Clears the cabin button for this floor and removes it from the stop
      * list. When that empties the list, the hall button for the direction just

@@ -299,4 +299,35 @@ public class ElevatorPassengerExchangeTest {
         assertThat(controller.drainNotices())
                 .containsExactly(green + "Alice" + reset + " arrived on floor 7");
     }
+
+    @Test
+    void hallCall_whenIdleCarAlreadyThere_opensDoorsAndPersonBoards() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber ten = new FloorNumber("10");
+        building.addPerson(one, ten, "Alice");
+        Person alice = building.findFloor(one).getPeople().getFirst();
+
+        controller.handleHallCall(one, DirectionIndicator.UP);
+
+        assertThat(car.getCurrentFloor()).isEqualTo(one);
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.STOPPED);
+        assertThat(car.getDoorStatus()).isEqualTo(DoorStatus.DOORS_OPEN);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(building.findFloor(one).getDirectionIndicator()).isEqualTo(DirectionIndicator.UP);
+        assertThat(building.findFloor(one).getCallButton().isUpPressed()).isFalse();
+        assertThat(car.getPeople()).containsExactly(alice);
+        assertThat(building.findFloor(one).getPeople()).isEmpty();
+        assertThat(car.getStops()).isEmpty();
+
+        scheduler.tickDwell();
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.IDLE);
+        assertThat(car.getDoorStatus()).isEqualTo(DoorStatus.DOORS_SHUT);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.OFF);
+        assertThat(car.getPeople()).containsExactly(alice);
+    }
 }

@@ -54,7 +54,8 @@ public class ElevatorController {
      * {@code direction} with the floor still ahead; otherwise the nearest idle
      * car, and the lowest id when distances tie. If no car can take it, the
      * button stays lit until a car becomes idle and picks it up. An idle car
-     * departs toward the call.
+     * departs toward the call. An idle car already on that floor opens its doors
+     * in the call's direction and exchanges passengers there.
      *
      * @param callingFloorNumber The floor where the hall button was pressed.
      * @param direction          {@link DirectionIndicator#UP} or
@@ -70,7 +71,16 @@ public class ElevatorController {
         }
 
         Optional<Elevator> car = getBestElevator(callingFloorNumber, direction);
-        car.ifPresent(chosen -> assignStop(chosen, callingFloorNumber));
+        car.ifPresent(chosen -> {
+            if (chosen.getStatus() == ElevatorStatus.IDLE
+                    && chosen.getCurrentFloor().equals(callingFloorNumber)) {
+                chosen.openForHallCall(callingFloor, direction);
+                notices.addAll(chosen.exchangePassengers(callingFloor));
+                dwellAt(chosen, callingFloor);
+                return;
+            }
+            assignStop(chosen, callingFloorNumber);
+        });
     }
 
     /**
@@ -182,18 +192,26 @@ public class ElevatorController {
 
             elevator.arrive(arrivalFloor);
             notices.addAll(elevator.exchangePassengers(arrivalFloor));
-
-            scheduler.scheduleDwell(() -> {
-                elevator.onDwellElapsed(arrivalFloor);
-                if (elevator.getStatus() == ElevatorStatus.MOVING) {
-                    scheduleNextFloorAdvance(elevator);
-                } else {
-                    assignWaitingHallCall(elevator);
-                }
-            });
+            dwellAt(elevator, arrivalFloor);
         } else {
             scheduleNextFloorAdvance(elevator);
         }
+    }
+
+    /**
+     * After the doors have been open at {@code floor}, parks the car or sends it
+     * on. A car that is still moving gets another floor advance. A car that goes
+     * idle picks up the nearest lit hall call, if any.
+     */
+    private void dwellAt(Elevator elevator, Floor floor) {
+        scheduler.scheduleDwell(() -> {
+            elevator.onDwellElapsed(floor);
+            if (elevator.getStatus() == ElevatorStatus.MOVING) {
+                scheduleNextFloorAdvance(elevator);
+            } else {
+                assignWaitingHallCall(elevator);
+            }
+        });
     }
 
     /**
