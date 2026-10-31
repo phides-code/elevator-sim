@@ -274,6 +274,30 @@ public class Elevator {
         depart(floor);
     }
 
+    /**
+     * Lets off every rider whose destination is {@code floor}: each leaves the
+     * car, is marked arrived (name shown in green), and stands on that floor.
+     * The stop list is not touched.
+     *
+     * @param floor The floor the car is stopped at.
+     * @return One arrival notice per rider who stepped off; empty if nobody did.
+     */
+    public List<String> exchangePassengers(Floor floor) {
+        List<Person> steppingOff = peopleInElevator.stream()
+                .filter(person -> person.getDestinationFloor().equals(floor.getFloorNumber()))
+                .toList();
+
+        peopleInElevator.removeAll(steppingOff);
+        steppingOff.forEach(person -> {
+            person.markArrived();
+            floor.addPerson(person);
+        });
+
+        return steppingOff.stream()
+                .map(Person::toArrivalNotice)
+                .toList();
+    }
+
     private void setTravelDirection(DirectionIndicator travelDirection) {
         this.travelDirection = travelDirection;
     }

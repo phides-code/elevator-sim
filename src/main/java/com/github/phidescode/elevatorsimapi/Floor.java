@@ -10,6 +10,7 @@ import java.util.List;
  */
 public class Floor {
 
+    private static final int PEOPLE_COLUMN_WIDTH = 20;
     private static final String FORMAT_STRING = "│ %-3s │ %-6s │ %-6s │ %-12s │ %-20s │";
     private final FloorNumber floorNumber;
     private final CallButton callButton;
@@ -106,7 +107,8 @@ public class Floor {
 
         List<String> lines = new ArrayList<>();
         for (int i = 0; i < labels.size(); i++) {
-            String peopleCell = labels.get(i);
+            String peopleCell = padToVisibleWidth(labels.get(i));
+
             if (i == 0) {
                 lines.add(String.format(
                         FORMAT_STRING,
@@ -122,5 +124,14 @@ public class Floor {
             }
         }
         return lines;
+    }
+
+    /**
+     * Pads {@code cell} to the People column width as seen on screen. Color
+     * codes take no space in the terminal, so they are not counted.
+     */
+    private static String padToVisibleWidth(String cell) {
+        int visibleLength = cell.replaceAll("\u001B\\[[0-9;]*m", "").length();
+        return cell + " ".repeat(Math.max(0, PEOPLE_COLUMN_WIDTH - visibleLength));
     }
 }

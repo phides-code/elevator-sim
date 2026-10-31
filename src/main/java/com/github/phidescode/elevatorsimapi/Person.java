@@ -8,6 +8,10 @@ import java.util.List;
  */
 public class Person {
 
+    private static final String GREEN = "\u001B[32m";
+    private static final String RESET = "\u001B[0m";
+    private boolean arrived;
+
     final private String name;
     final private FloorNumber startFloor;
     final private FloorNumber destinationFloor;
@@ -16,10 +20,10 @@ public class Person {
     /**
      * Creates a person with a trip and an initial location.
      *
-     * @param name The person's display name.
-     * @param start The floor where their trip begins.
+     * @param name        The person's display name.
+     * @param start       The floor where their trip begins.
      * @param destination The floor they want to reach.
-     * @param location Where they currently are.
+     * @param location    Where they currently are.
      */
     public Person(String name, FloorNumber start, FloorNumber destination, Location location) {
         this.name = name;
@@ -66,12 +70,32 @@ public class Person {
     }
 
     /**
-     * Compact trip label for terminal tables, e.g. {@code Alice→7}.
+     * Marks this person as having reached their destination. From then on
+     * {@link #toTripLabel()} shows their name in green.
+     */
+    public void markArrived() {
+        this.arrived = true;
+    }
+
+    /**
+     * Compact trip label for terminal tables, e.g. {@code Alice→7}. The name is
+     * green once the person has arrived.
      *
      * @return Name and destination floor as a short display string.
      */
     public String toTripLabel() {
-        return name + "→" + destinationFloor.value();
+        String shownName = arrived ? GREEN + name + RESET : name;
+        return shownName + "→" + destinationFloor.value();
+    }
+
+    /**
+     * One-line arrival message with only the name colored green, e.g.
+     * {@code Alice arrived on floor 7}.
+     *
+     * @return The notice text.
+     */
+    public String toArrivalNotice() {
+        return GREEN + name + RESET + " arrived on floor " + destinationFloor.value();
     }
 
     /**
