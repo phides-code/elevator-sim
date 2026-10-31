@@ -1,7 +1,11 @@
 package com.github.phidescode.elevatorsimapi;
 
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
+import java.util.Queue;
+import java.util.concurrent.ConcurrentLinkedQueue;
 
 /**
  * Coordinates elevator motion against the building: cabin and hall requests,
@@ -13,6 +17,7 @@ public class ElevatorController {
 
     private final Building building;
     private final MotionScheduler scheduler;
+    private final Queue<String> notices = new ConcurrentLinkedQueue<>();
 
     /**
      * @param building  The building whose elevators and floors this controller
@@ -66,6 +71,20 @@ public class ElevatorController {
 
         Optional<Elevator> car = getBestElevator(callingFloorNumber, direction);
         car.ifPresent(chosen -> assignStop(chosen, callingFloorNumber));
+    }
+
+    /**
+     * Removes and returns the arrival notices collected since the last call.
+     *
+     * @return Notices in the order riders stepped off; empty if none.
+     */
+    public List<String> drainNotices() {
+        List<String> drained = new ArrayList<>();
+        String notice;
+        while ((notice = notices.poll()) != null) {
+            drained.add(notice);
+        }
+        return drained;
     }
 
     /**
@@ -150,9 +169,11 @@ public class ElevatorController {
 
     /**
      * Moves {@code elevator} one floor. Arrives and schedules a dwell when that
-     * floor is the next stop; otherwise queues another advance. After dwell, a car
-     * that is still moving gets another advance. A car that goes idle picks up the
-     * nearest lit hall call, if any.
+     * floor is the next stop; otherwise queues another advance. After arrival,
+     * exchanges passengers and keeps their notices for
+     * {@link #drainNotices()}. After dwell, a car that is still moving gets
+     * another advance. A car that goes idle picks up the nearest lit hall call,
+     * if any.
      */
     private void onFloorAdvance(Elevator elevator) {
         elevator.advanceOneFloor();
@@ -160,6 +181,7 @@ public class ElevatorController {
             Floor arrivalFloor = building.findFloor(elevator.getCurrentFloor());
 
             elevator.arrive(arrivalFloor);
+            notices.addAll(elevator.exchangePassengers(arrivalFloor));
 
             scheduler.scheduleDwell(() -> {
                 elevator.onDwellElapsed(arrivalFloor);

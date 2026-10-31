@@ -211,4 +211,92 @@ public class ElevatorPassengerExchangeTest {
         assertThat(elevator.getPeople()).isEmpty();
         assertThat(floorThree.getPeople()).containsExactly(bob);
     }
+
+    @Test
+    void hallCall_whenCarArrivesGoingTheirWay_personBoards() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        building.addPerson(three, seven, "Alice");
+        Person alice = building.findFloor(three).getPeople().getFirst();
+
+        controller.handleHallCall(three, DirectionIndicator.UP);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        assertThat(car.getCurrentFloor()).isEqualTo(three);
+        assertThat(car.getPeople()).containsExactly(alice);
+        assertThat(building.findFloor(three).getPeople()).isEmpty();
+        assertThat(car.getStops()).isEmpty();
+        assertThat(car.getButtonPanel().isButtonPressed(seven)).isFalse();
+    }
+
+    @Test
+    void cabinButton_atRidersDestination_riderStepsOffWithGreenNameAndNotice() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        String green = "\u001B[32m";
+        String reset = "\u001B[0m";
+        building.addPerson(three, seven, "Alice");
+        Person alice = building.findFloor(three).getPeople().getFirst();
+
+        controller.handleHallCall(three, DirectionIndicator.UP);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        controller.pressCabinButton(car.getId(), seven);
+        scheduler.tickDwell();
+        for (int step = 0; step < 4; step++) {
+            scheduler.tickFloorAdvance();
+        }
+
+        Floor floorSeven = building.findFloor(seven);
+        assertThat(car.getCurrentFloor()).isEqualTo(seven);
+        assertThat(car.getPeople()).isEmpty();
+        assertThat(floorSeven.getPeople()).containsExactly(alice);
+        assertThat(floorSeven.toTerminalLines())
+                .anyMatch(line -> line.contains(green + "Alice" + reset + "→7"));
+        assertThat(controller.drainNotices())
+                .containsExactly(green + "Alice" + reset + " arrived on floor 7");
+    }
+
+    @Test
+    void hallCall_atRidersDestination_riderStepsOffWithGreenNameAndNotice() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        String green = "\u001B[32m";
+        String reset = "\u001B[0m";
+        building.addPerson(three, seven, "Alice");
+        Person alice = building.findFloor(three).getPeople().getFirst();
+
+        controller.handleHallCall(three, DirectionIndicator.UP);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        controller.handleHallCall(seven, DirectionIndicator.UP);
+        scheduler.tickDwell();
+        for (int step = 0; step < 4; step++) {
+            scheduler.tickFloorAdvance();
+        }
+
+        Floor floorSeven = building.findFloor(seven);
+        assertThat(car.getCurrentFloor()).isEqualTo(seven);
+        assertThat(car.getPeople()).isEmpty();
+        assertThat(floorSeven.getPeople()).containsExactly(alice);
+        assertThat(floorSeven.toTerminalLines())
+                .anyMatch(line -> line.contains(green + "Alice" + reset + "→7"));
+        assertThat(controller.drainNotices())
+                .containsExactly(green + "Alice" + reset + " arrived on floor 7");
+    }
 }

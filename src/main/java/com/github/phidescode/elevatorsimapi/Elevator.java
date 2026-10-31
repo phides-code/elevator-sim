@@ -213,8 +213,9 @@ public class Elevator {
     /**
      * Stops at the current floor: status {@link ElevatorStatus#STOPPED}, doors
      * open. Clears the cabin button for this floor and removes it from the stop
-     * list. When that empties the list and the opposite hall button is lit, the
-     * car reverses to serve that call and clears the button. Remaining lit cabin
+     * list. When that empties the list, the hall button for the direction just
+     * served is cleared. If the opposite hall button is lit, the car reverses
+     * to serve that call and clears it too. Remaining lit cabin
      * lamps are then adopted: direction turns toward them and each becomes a
      * stop. The arrival floor's direction indicator is set to the car's travel
      * direction after that.
@@ -229,12 +230,18 @@ public class Elevator {
         stopList.remove(currentFloor);
 
         CallButton hall = arrivalFloor.getCallButton();
-        if (stopList.isEmpty() && travelDirection == DirectionIndicator.UP && hall.isDownPressed()) {
-            setTravelDirection(DirectionIndicator.DOWN);
-            hall.setDownPressed(false);
-        } else if (stopList.isEmpty() && travelDirection == DirectionIndicator.DOWN && hall.isUpPressed()) {
-            setTravelDirection(DirectionIndicator.UP);
+        if (stopList.isEmpty() && travelDirection == DirectionIndicator.UP) {
             hall.setUpPressed(false);
+            if (hall.isDownPressed()) {
+                setTravelDirection(DirectionIndicator.DOWN);
+                hall.setDownPressed(false);
+            }
+        } else if (stopList.isEmpty() && travelDirection == DirectionIndicator.DOWN) {
+            hall.setDownPressed(false);
+            if (hall.isUpPressed()) {
+                setTravelDirection(DirectionIndicator.UP);
+                hall.setUpPressed(false);
+            }
         }
 
         adoptLitCabinLamps();

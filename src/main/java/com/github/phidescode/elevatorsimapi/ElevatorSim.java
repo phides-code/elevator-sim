@@ -309,11 +309,18 @@ public class ElevatorSim {
 
     /**
      * Redraws examples, recent messages, and building status below the prompt.
+     * Arrival notices collected since the last redraw are appended to the
+     * message log first, so a rider who just stepped off appears in this pass.
      */
     private static void loadStatusSection() {
         positionTerminalForOutput();
 
         showExamples();
+
+        for (String notice : controller.drainNotices()) {
+            addMessage(notice);
+        }
+
         showLastMessages();
 
         building.displayState(terminal);
