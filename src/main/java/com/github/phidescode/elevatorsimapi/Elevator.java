@@ -164,10 +164,11 @@ public class Elevator {
     }
 
     /**
-     * Records a cabin stop request. Same-floor requests are ignored. When idle
+     * Records a stop request. Same-floor requests are ignored. When idle
      * ({@link DirectionIndicator#OFF}), sets travel direction toward the
-     * request. While already directed, only floors ahead on that path are
-     * inserted into the stop list (opposite-direction requests are deferred).
+     * request. While already directed, only a floor ahead on that path is
+     * inserted. A floor behind the car stays out of the list; the lit cabin
+     * lamp holds it until {@link #arrive(Floor)} adopts it at the end of the run.
      *
      * @param requestedFloor The floor to stop at.
      */
@@ -213,8 +214,10 @@ public class Elevator {
      * Stops at the current floor: status {@link ElevatorStatus#STOPPED}, doors
      * open. Clears the cabin button for this floor and removes it from the stop
      * list. When that empties the list and the opposite hall button is lit, the
-     * car reverses to serve that call and clears the button. The arrival floor's
-     * direction indicator is then set to the car's travel direction.
+     * car reverses to serve that call and clears the button. Remaining lit cabin
+     * lamps are then adopted: direction turns toward them and each becomes a
+     * stop. The arrival floor's direction indicator is set to the car's travel
+     * direction after that.
      *
      * @param arrivalFloor The floor being served (hall call and indicator updated
      *                     here).
@@ -233,6 +236,8 @@ public class Elevator {
             setTravelDirection(DirectionIndicator.UP);
             hall.setUpPressed(false);
         }
+
+        adoptLitCabinLamps();
 
         arrivalFloor.setDirectionIndicator(travelDirection);
     }
@@ -271,6 +276,27 @@ public class Elevator {
 
     private void setTravelDirection(DirectionIndicator travelDirection) {
         this.travelDirection = travelDirection;
+    }
+
+    /**
+     * When the stop list is empty, turns toward each remaining lit cabin lamp
+     * and records it with {@link #requestStop(FloorNumber)}. A lamp below means
+     * {@link DirectionIndicator#DOWN}; a lamp above means
+     * {@link DirectionIndicator#UP}.
+     */
+    private void adoptLitCabinLamps() {
+        if (!stopList.isEmpty()) {
+            return;
+        }
+
+        for (FloorNumber floor : buttonPanel.getPressedFloors()) {
+            if (isAbove(currentFloor, floor)) {
+                setTravelDirection(DirectionIndicator.DOWN);
+            } else if (isAbove(floor, currentFloor)) {
+                setTravelDirection(DirectionIndicator.UP);
+            }
+            requestStop(floor);
+        }
     }
 
     /**

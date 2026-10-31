@@ -298,4 +298,67 @@ class ElevatorControllerTest {
         assertThat(building.findFloor(five).getCallButton().isDownPressed()).isFalse();
         assertThat(building.findFloor(five).getDirectionIndicator()).isEqualTo(DirectionIndicator.OFF);
     }
+
+    @Test
+    void pressCabinButton_behindMovingCar_lightsLampAndLeavesStopList() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber two = new FloorNumber("2");
+
+        controller.pressCabinButton(car.getId(), five);
+        car.setCurrentFloor(new FloorNumber("4"));
+
+        controller.pressCabinButton(car.getId(), two);
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(car.getStops()).containsExactly(five);
+        assertThat(car.getButtonPanel().isButtonPressed(two)).isTrue();
+    }
+
+    @Test
+    void cabinLampBehind_afterDwell_returnsAndThenGoesIdle() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber two = new FloorNumber("2");
+        FloorNumber five = new FloorNumber("5");
+
+        controller.pressCabinButton(car.getId(), five);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+        controller.pressCabinButton(car.getId(), two);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        assertThat(car.getCurrentFloor()).isEqualTo(five);
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.STOPPED);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(car.getNextStop()).isEqualTo(two);
+        assertThat(car.getButtonPanel().isButtonPressed(two)).isTrue();
+
+        scheduler.tickDwell();
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(car.getDoorStatus()).isEqualTo(DoorStatus.DOORS_SHUT);
+        assertThat(car.getNextStop()).isEqualTo(two);
+
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        assertThat(car.getCurrentFloor()).isEqualTo(two);
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.STOPPED);
+        assertThat(car.getButtonPanel().isButtonPressed(two)).isFalse();
+
+        scheduler.tickDwell();
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.IDLE);
+        assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.OFF);
+        assertThat(building.findFloor(two).getDirectionIndicator()).isEqualTo(DirectionIndicator.OFF);
+    }
 }

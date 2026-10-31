@@ -207,4 +207,126 @@ class ElevatorMovementTest {
         assertThat(arrivalFloor.getCallButton().isDownPressed()).isFalse();
         assertThat(elevator.getStops()).isEmpty();
     }
+
+    @Test
+    void arrive_atEndOfUpTrip_withCabinLampBehind_reversesAndAdoptsIt() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber two = new FloorNumber("2");
+        FloorNumber four = new FloorNumber("4");
+        FloorNumber five = new FloorNumber("5");
+        ButtonPanel panel = new ButtonPanel(List.of(one, two, five));
+        Elevator elevator = new Elevator(1, panel);
+        Floor arrivalFloor = new Floor(five);
+
+        elevator.requestStop(five);
+        elevator.setCurrentFloor(four);
+        panel.pressButton(two);
+        elevator.requestStop(two);
+        elevator.setCurrentFloor(five);
+
+        elevator.arrive(arrivalFloor);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(elevator.getStops()).containsExactly(two);
+        assertThat(panel.isButtonPressed(two)).isTrue();
+        assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.DOWN);
+
+    }
+
+    @Test
+    void arrive_atEndOfUpTrip_withTwoCabinLampsBehind_adoptsNearestFirst() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber six = new FloorNumber("6");
+        ButtonPanel panel = new ButtonPanel(List.of(one, three, six));
+        Elevator elevator = new Elevator(1, panel);
+        Floor arrivalFloor = new Floor(six);
+
+        elevator.requestStop(six);
+        elevator.setCurrentFloor(new FloorNumber("5"));
+        panel.pressButton(one);
+        panel.pressButton(three);
+        elevator.requestStop(one);
+        elevator.requestStop(three);
+        elevator.setCurrentFloor(six);
+
+        elevator.arrive(arrivalFloor);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(elevator.getStops()).containsExactly(three, one);
+        assertThat(panel.isButtonPressed(one)).isTrue();
+        assertThat(panel.isButtonPressed(three)).isTrue();
+        assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.DOWN);
+    }
+
+    @Test
+    void arrive_atIntermediateStop_leavesCabinLampBehindForLater() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber eight = new FloorNumber("8");
+        ButtonPanel panel = new ButtonPanel(List.of(one, five, eight));
+        Elevator elevator = new Elevator(1, panel);
+        Floor arrivalFloor = new Floor(five);
+
+        elevator.requestStop(five);
+        elevator.requestStop(eight);
+        elevator.setCurrentFloor(new FloorNumber("3"));
+        panel.pressButton(one);
+        elevator.requestStop(one);
+        elevator.setCurrentFloor(five);
+
+        elevator.arrive(arrivalFloor);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(elevator.getStops()).containsExactly(eight);
+        assertThat(panel.isButtonPressed(one)).isTrue();
+        assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.UP);
+    }
+
+    @Test
+    void arrive_atEndOfDownTrip_withCabinLampAbove_reversesAndAdoptsIt() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber ten = new FloorNumber("10");
+        ButtonPanel panel = new ButtonPanel(List.of(one, ten));
+        Elevator elevator = new Elevator(1, panel);
+        Floor arrivalFloor = new Floor(one);
+
+        elevator.setCurrentFloor(new FloorNumber("5"));
+        elevator.requestStop(one);
+        panel.pressButton(ten);
+        elevator.requestStop(ten);
+        elevator.setCurrentFloor(one);
+
+        elevator.arrive(arrivalFloor);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(elevator.getStops()).containsExactly(ten);
+        assertThat(panel.isButtonPressed(ten)).isTrue();
+        assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.UP);
+    }
+
+    @Test
+    void arrive_atEndOfUpTrip_withCabinLampAndDownHallCall_clearsHallAndAdoptsLamp() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber two = new FloorNumber("2");
+        FloorNumber five = new FloorNumber("5");
+        ButtonPanel panel = new ButtonPanel(List.of(one, two, five));
+        Elevator elevator = new Elevator(1, panel);
+        Floor arrivalFloor = new Floor(five);
+        arrivalFloor.getCallButton().setDownPressed(true);
+
+        elevator.requestStop(five);
+        elevator.setCurrentFloor(new FloorNumber("4"));
+        panel.pressButton(two);
+        elevator.requestStop(two);
+        elevator.setCurrentFloor(five);
+
+        elevator.arrive(arrivalFloor);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(arrivalFloor.getCallButton().isDownPressed()).isFalse();
+        assertThat(elevator.getStops()).containsExactly(two);
+        assertThat(panel.isButtonPressed(two)).isTrue();
+        assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.DOWN);
+    }
 }
