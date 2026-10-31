@@ -275,9 +275,13 @@ public class Elevator {
     }
 
     /**
-     * Lets off every rider whose destination is {@code floor}: each leaves the
-     * car, is marked arrived (name shown in green), and stands on that floor.
-     * The stop list is not touched.
+     * Exchanges people at {@code floor}. First, every rider whose destination is
+     * this floor leaves the car, is marked arrived (name shown in green), and
+     * stands on the floor. Then everyone on the floor whose destination is ahead
+     * in the car's travel direction boards; with direction
+     * {@link DirectionIndicator#OFF} nobody boards. Call after
+     * {@link #arrive(Floor)} so a reverse there decides who boards. The stop
+     * list and cabin buttons are not touched.
      *
      * @param floor The floor the car is stopped at.
      * @return One arrival notice per rider who stepped off; empty if nobody did.
@@ -291,6 +295,16 @@ public class Elevator {
         steppingOff.forEach(person -> {
             person.markArrived();
             floor.addPerson(person);
+        });
+
+        List<Person> boarding = floor.getPeople().stream()
+                .filter(person -> travelDirection != DirectionIndicator.OFF
+                        && isOnPath(person.getDestinationFloor()))
+                .toList();
+
+        boarding.forEach(person -> {
+            floor.removePerson(person);
+            addPerson(person);
         });
 
         return steppingOff.stream()

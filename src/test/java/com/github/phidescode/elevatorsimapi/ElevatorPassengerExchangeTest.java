@@ -87,4 +87,128 @@ public class ElevatorPassengerExchangeTest {
 
         assertThat(notices).containsExactly(green + "Alice" + reset + " arrived on floor 7");
     }
+
+    @Test
+    void exchangePassengers_whenCarGoingUp_personHeadedUpBoards() {
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber seven = new FloorNumber("7");
+        Elevator elevator = new Elevator(1, new ButtonPanel(List.of(three, five, seven)));
+        Floor floorThree = new Floor(three);
+        Person bob = new Person("Bob", three, five, new FloorLocation(three));
+        floorThree.addPerson(bob);
+
+        elevator.setCurrentFloor(three);
+        elevator.requestStop(seven);
+
+        elevator.exchangePassengers(floorThree);
+
+        assertThat(elevator.getPeople()).containsExactly(bob);
+        assertThat(floorThree.getPeople()).isEmpty();
+        assertThat(bob.getLocation()).isEqualTo(new ElevatorLocation(1));
+    }
+
+    @Test
+    void exchangePassengers_whenCarGoingUp_personHeadedDownStays() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        Elevator elevator = new Elevator(1, new ButtonPanel(List.of(one, three, seven)));
+        Floor floorThree = new Floor(three);
+        Person carol = new Person("Carol", three, one, new FloorLocation(three));
+        floorThree.addPerson(carol);
+
+        elevator.setCurrentFloor(three);
+        elevator.requestStop(seven);
+
+        elevator.exchangePassengers(floorThree);
+
+        assertThat(elevator.getPeople()).isEmpty();
+        assertThat(floorThree.getPeople()).containsExactly(carol);
+        assertThat(carol.getLocation()).isEqualTo(new FloorLocation(three));
+    }
+
+    @Test
+    void exchangePassengers_whenPersonBoards_stopListAndCabinButtonsUnchanged() {
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber seven = new FloorNumber("7");
+        ButtonPanel panel = new ButtonPanel(List.of(three, five, seven));
+        Elevator elevator = new Elevator(1, panel);
+        Floor floorThree = new Floor(three);
+        Person bob = new Person("Bob", three, five, new FloorLocation(three));
+        floorThree.addPerson(bob);
+
+        elevator.setCurrentFloor(three);
+        elevator.requestStop(seven);
+
+        elevator.exchangePassengers(floorThree);
+
+        assertThat(elevator.getPeople()).containsExactly(bob);
+        assertThat(elevator.getStops()).containsExactly(seven);
+        assertThat(panel.getPressedFloors()).isEmpty();
+    }
+
+    @Test
+    void exchangePassengers_whenRiderStepsOff_isNotPickedUpAgain() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber eight = new FloorNumber("8");
+        Elevator elevator = new Elevator(1, new ButtonPanel(List.of(one, five, eight)));
+        Floor floorFive = new Floor(five);
+        Person alice = new Person("Alice", one, five, new FloorLocation(one));
+
+        elevator.setCurrentFloor(five);
+        elevator.requestStop(eight);
+        elevator.addPerson(alice);
+
+        elevator.exchangePassengers(floorFive);
+
+        assertThat(elevator.getPeople()).isEmpty();
+        assertThat(floorFive.getPeople()).containsExactly(alice);
+        assertThat(alice.getLocation()).isEqualTo(new FloorLocation(five));
+    }
+
+    @Test
+    void exchangePassengers_afterReverseAtTop_boardsDownBoundOnly() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber two = new FloorNumber("2");
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber eight = new FloorNumber("8");
+        Elevator elevator = new Elevator(1, new ButtonPanel(List.of(one, two, five, eight)));
+        Floor floorFive = new Floor(five);
+        Person dan = new Person("Dan", five, two, new FloorLocation(five));
+        Person eve = new Person("Eve", five, eight, new FloorLocation(five));
+        floorFive.addPerson(dan);
+        floorFive.addPerson(eve);
+        floorFive.getCallButton().setDownPressed(true);
+
+        elevator.requestStop(five);
+        elevator.setCurrentFloor(five);
+        elevator.arrive(floorFive);
+
+        elevator.exchangePassengers(floorFive);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(elevator.getPeople()).containsExactly(dan);
+        assertThat(floorFive.getPeople()).containsExactly(eve);
+    }
+
+    @Test
+    void exchangePassengers_whenCarHasNoDirection_nobodyBoards() {
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber five = new FloorNumber("5");
+        Elevator elevator = new Elevator(1, new ButtonPanel(List.of(three, five)));
+        Floor floorThree = new Floor(three);
+        Person bob = new Person("Bob", three, five, new FloorLocation(three));
+        floorThree.addPerson(bob);
+
+        elevator.setCurrentFloor(three);
+
+        elevator.exchangePassengers(floorThree);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.OFF);
+        assertThat(elevator.getPeople()).isEmpty();
+        assertThat(floorThree.getPeople()).containsExactly(bob);
+    }
 }

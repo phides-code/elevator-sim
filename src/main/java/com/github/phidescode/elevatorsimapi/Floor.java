@@ -86,6 +86,15 @@ public class Floor {
     }
 
     /**
+     * Removes a person from this floor, e.g. when they board an elevator.
+     *
+     * @param person The person leaving the floor.
+     */
+    public void removePerson(Person person) {
+        peopleOnFloor.remove(person);
+    }
+
+    /**
      * Formats this floor for the status table. The first line includes floor
      * state and the first person (or {@code none}); additional people each get
      * their own continuation line with blank leading columns.
