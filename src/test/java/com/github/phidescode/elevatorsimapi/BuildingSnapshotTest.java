@@ -1,0 +1,104 @@
+package com.github.phidescode.elevatorsimapi;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import org.junit.jupiter.api.Test;
+
+public class BuildingSnapshotTest {
+    @Test
+    void snapshot_floorsComeBackTopDown() {
+        Building building = new Building(3, 1);
+
+        BuildingSnapshot snapshot = BuildingSnapshot.of(building);
+
+        assertThat(snapshot.floors())
+                .extracting(FloorSnapshot::number)
+                .containsExactly("3", "2", "1");
+    }
+
+    @Test
+    void snapshot_carShowsFloorDoorsDirectionAndNextStop() {
+        Building building = new Building(5, 1);
+        Elevator car = building.getElevators().get(0);
+        car.setCurrentFloor(new FloorNumber("2"));
+        car.setDoorStatus(DoorStatus.DOORS_OPEN);
+        car.requestStop(new FloorNumber("5"));
+
+        CarSnapshot shot = BuildingSnapshot.of(building).cars().get(0);
+
+        assertThat(shot.floor()).isEqualTo("2");
+        assertThat(shot.doors()).isEqualTo(DoorStatus.DOORS_OPEN);
+        assertThat(shot.direction()).isEqualTo(DirectionIndicator.UP);
+        assertThat(shot.nextStop()).isEqualTo("5");
+    }
+
+    @Test
+    void snapshot_carWithNoNextStop_leavesItNull() {
+        Building building = new Building(3, 1);
+
+        assertThat(BuildingSnapshot.of(building).cars().get(0).nextStop()).isNull();
+    }
+
+    @Test
+    void snapshot_listsEachCarOnItsOwnFloor() {
+        Building building = new Building(4, 2);
+        building.getElevators().get(1).setCurrentFloor(new FloorNumber("4"));
+
+        assertThat(BuildingSnapshot.of(building).cars())
+                .extracting(CarSnapshot::floor)
+                .containsExactly("1", "4");
+    }
+
+    @Test
+    void snapshot_showsPeopleAsDataWithoutEscapeCodes() {
+        Building building = new Building(7, 1);
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        building.addPerson(three, seven, "Alice");
+        building.getFloors().stream()
+                .filter(floor -> floor.getFloorNumber().equals(three))
+                .findFirst().orElseThrow()
+                .getPeople().get(0)
+                .markArrived();
+
+        Elevator car = building.getElevators().get(0);
+        car.addPerson(new Person("Bob", three, seven, new ElevatorLocation(car.getId())));
+
+        BuildingSnapshot snapshot = BuildingSnapshot.of(building);
+
+        FloorSnapshot floor3 = snapshot.floors().stream()
+                .filter(floor -> floor.number().equals("3"))
+                .findFirst().orElseThrow();
+        assertThat(floor3.people())
+                .containsExactly(new PersonSnapshot("Alice", "7", true));
+        assertThat(snapshot.cars().get(0).people())
+                .containsExactly(new PersonSnapshot("Bob", "7", false));
+        assertThat(snapshot.toString()).doesNotContain("\u001B");
+    }
+
+    @Test
+    void snapshot_showsLitHallAndCabinButtonsOnSpecificCar() {
+        Building building = new Building(7, 2);
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        building.findFloor(three).getCallButton().setUpPressed(true);
+        building.findElevator(2).getButtonPanel().pressButton(seven);
+
+        BuildingSnapshot snapshot = BuildingSnapshot.of(building);
+
+        FloorSnapshot floor3 = snapshot.floors().stream()
+                .filter(floor -> floor.number().equals("3"))
+                .findFirst().orElseThrow();
+        assertThat(floor3.upPressed()).isTrue();
+        assertThat(floor3.downPressed()).isFalse();
+
+        CarSnapshot car2 = snapshot.cars().stream()
+                .filter(car -> car.id() == 2)
+                .findFirst().orElseThrow();
+        assertThat(car2.cabinButtons()).containsExactly("7");
+
+        CarSnapshot car1 = snapshot.cars().stream()
+                .filter(car -> car.id() == 1)
+                .findFirst().orElseThrow();
+        assertThat(car1.cabinButtons()).isEmpty();
+    }
+}

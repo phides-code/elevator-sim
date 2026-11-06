@@ -77,6 +77,10 @@ public class Person {
         this.arrived = true;
     }
 
+    public boolean hasArrived() {
+        return arrived;
+    }
+
     /**
      * Compact trip label for terminal tables, e.g. {@code Alice→7}. The name is
      * green once the person has arrived.
