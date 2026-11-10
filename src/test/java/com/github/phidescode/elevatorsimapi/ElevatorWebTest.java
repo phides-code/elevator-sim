@@ -25,4 +25,118 @@ public class ElevatorWebTest {
             assertThat(actual).isEqualTo(BuildingSnapshot.of(building));
         });
     }
+
+    @Test
+    void postPeople_placesPersonOnStartFloor() {
+        Building building = new Building(7, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        Javalin app = ElevatorWeb.createApp(building, scheduler);
+
+        JavalinTest.test(app, (server, client) -> {
+            var post = client.post("/people", """
+                    {"name":"Alice","start":"3","destination":"7"}
+                    """);
+            assertThat(post.code()).isEqualTo(200);
+
+            BuildingSnapshot snapshot = new ObjectMapper()
+                    .readValue(client.get("/state").body().string(), BuildingSnapshot.class);
+            FloorSnapshot floor3 = snapshot.floors().stream()
+                    .filter(floor -> floor.number().equals("3"))
+                    .findFirst().orElseThrow();
+            assertThat(floor3.people())
+                    .containsExactly(new PersonSnapshot("Alice", "7", false));
+        });
+    }
+
+    @Test
+    void postHall_thenTicks_personBoardsWithoutAddingDestination() {
+        Building building = new Building(7, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        Javalin app = ElevatorWeb.createApp(building, scheduler);
+
+        JavalinTest.test(app, (server, client) -> {
+            client.post("/people", """
+                    {"name":"Alice","start":"3","destination":"7"}
+                    """);
+            var hall = client.post("/hall", """
+                    {"floor":"3","direction":"UP"}
+                    """);
+            assertThat(hall.code()).isEqualTo(200);
+
+            scheduler.tickFloorAdvance();
+            scheduler.tickFloorAdvance();
+
+            BuildingSnapshot snapshot = new ObjectMapper()
+                    .readValue(client.get("/state").body().string(), BuildingSnapshot.class);
+            CarSnapshot car = snapshot.cars().getFirst();
+            assertThat(car.floor()).isEqualTo("3");
+            assertThat(car.people())
+                    .containsExactly(new PersonSnapshot("Alice", "7", false));
+            assertThat(car.nextStop()).isNull();
+            assertThat(car.cabinButtons()).isEmpty();
+
+            FloorSnapshot floor3 = snapshot.floors().stream()
+                    .filter(floor -> floor.number().equals("3"))
+                    .findFirst().orElseThrow();
+            assertThat(floor3.people()).isEmpty();
+        });
+    }
+
+    @Test
+    void postCabin_thenTicks_riderArrivesOnDestinationFloor() {
+        Building building = new Building(7, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        Javalin app = ElevatorWeb.createApp(building, scheduler);
+
+        JavalinTest.test(app, (server, client) -> {
+            client.post("/people", """
+                    {"name":"Alice","start":"3","destination":"7"}
+                    """);
+            client.post("/hall", """
+                    {"floor":"3","direction":"UP"}
+                    """);
+            scheduler.tickFloorAdvance();
+            scheduler.tickFloorAdvance();
+
+            var cabin = client.post("/cabin", """
+                    {"elevator":1,"floor":"7"}
+                    """);
+            assertThat(cabin.code()).isEqualTo(200);
+
+            scheduler.tickDwell();
+            for (int step = 0; step < 4; step++) {
+                scheduler.tickFloorAdvance();
+            }
+
+            BuildingSnapshot snapshot = new ObjectMapper()
+                    .readValue(client.get("/state").body().string(), BuildingSnapshot.class);
+            FloorSnapshot floor7 = snapshot.floors().stream()
+                    .filter(floor -> floor.number().equals("7"))
+                    .findFirst().orElseThrow();
+            assertThat(floor7.people())
+                    .containsExactly(new PersonSnapshot("Alice", "7", true));
+            assertThat(snapshot.cars().getFirst().people()).isEmpty();
+            assertThat(snapshot.cars().getFirst().floor()).isEqualTo("7");
+        });
+    }
+
+    @Test
+    void postPeople_sameStartAndDestination_returns400() {
+        Building building = new Building(7, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        Javalin app = ElevatorWeb.createApp(building, scheduler);
+
+        JavalinTest.test(app, (server, client) -> {
+            var post = client.post("/people", """
+                    {"name":"Alice","start":"3","destination":"3"}
+                    """);
+
+            assertThat(post.code()).isEqualTo(400);
+            assertThat(post.body().string())
+                    .contains("Start and destination must be different.");
+            assertThat(BuildingSnapshot.of(building).floors())
+                    .flatExtracting(FloorSnapshot::people)
+                    .isEmpty();
+        });
+    }
 }
