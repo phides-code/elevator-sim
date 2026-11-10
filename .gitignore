@@ -39,3 +39,7 @@ build/
 
 AGENTS.md
 .cursor/
+
+### Node / TypeScript page ###
+node_modules/
+

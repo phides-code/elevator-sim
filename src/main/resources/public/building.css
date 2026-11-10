@@ -1,0 +1,62 @@
+body {
+    font-family: system-ui, sans-serif;
+    margin: 1rem;
+}
+
+form {
+    display: flex;
+    gap: 0.5rem;
+    align-items: end;
+    margin-bottom: 1rem;
+    flex-wrap: wrap;
+}
+
+label {
+    display: flex;
+    flex-direction: column;
+    font-size: 0.85rem;
+}
+
+#building {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    max-width: 48rem;
+}
+
+.floor {
+    display: grid;
+    grid-template-columns: 3rem 5rem 1fr 1fr;
+    gap: 0.5rem;
+    align-items: start;
+    padding: 0.4rem 0.5rem;
+    border-bottom: 1px solid #ccc;
+}
+
+.floor-number {
+    font-weight: 700;
+}
+
+.hall button.lit {
+    font-weight: 700;
+}
+
+.car {
+    display: inline-block;
+    border: 1px solid #333;
+    padding: 0.25rem 0.4rem;
+    margin: 0.15rem 0.15rem 0 0;
+    vertical-align: top;
+}
+
+.person.arrived {
+    color: #0a0;
+}
+
+.cabin {
+    margin-top: 0.25rem;
+}
+
+.cabin button.lit {
+    font-weight: 700;
+}

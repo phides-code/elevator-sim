@@ -139,4 +139,20 @@ public class ElevatorWebTest {
                     .isEmpty();
         });
     }
+
+    @Test
+    void getRoot_returnsHtmlShell() {
+        Building building = new Building(3, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        Javalin app = ElevatorWeb.createApp(building, scheduler);
+
+        JavalinTest.test(app, (server, client) -> {
+            var response = client.get("/");
+
+            assertThat(response.code()).isEqualTo(200);
+            assertThat(response.header("Content-Type")).contains("text/html");
+            assertThat(response.body().string())
+                    .contains("<div id=\"building\"></div>");
+        });
+    }
 }
