@@ -155,4 +155,19 @@ public class ElevatorWebTest {
                     .contains("<div id=\"building\"></div>");
         });
     }
+
+    @Test
+    void getScript_returnsCompiledBuildingJs() {
+        Building building = new Building(3, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        Javalin app = ElevatorWeb.createApp(building, scheduler);
+
+        JavalinTest.test(app, (server, client) -> {
+            var response = client.get("/building.js");
+
+            assertThat(response.code()).isEqualTo(200);
+            assertThat(response.header("Content-Type")).contains("javascript");
+            assertThat(response.body().string()).contains("/state");
+        });
+    }
 }

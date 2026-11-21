@@ -101,4 +101,23 @@ public class BuildingSnapshotTest {
                 .findFirst().orElseThrow();
         assertThat(car1.cabinButtons()).isEmpty();
     }
+
+    @Test
+    void snapshot_carShowsOperationalStatus() {
+        Building building = new Building(5, 1);
+        Elevator car = building.findElevator(1);
+
+        assertThat(BuildingSnapshot.of(building).cars().getFirst().status())
+                .isEqualTo(ElevatorStatus.IDLE);
+
+        car.requestStop(new FloorNumber("3"));
+        car.depart(building.findFloor(new FloorNumber("1")));
+        assertThat(BuildingSnapshot.of(building).cars().getFirst().status())
+                .isEqualTo(ElevatorStatus.MOVING);
+
+        car.setCurrentFloor(new FloorNumber("3"));
+        car.arrive(building.findFloor(new FloorNumber("3")));
+        assertThat(BuildingSnapshot.of(building).cars().getFirst().status())
+                .isEqualTo(ElevatorStatus.STOPPED);
+    }
 }

@@ -5,7 +5,7 @@
     "lib": ["ES2020", "DOM"],
     "strict": true,
     "rootDir": "web",
-    "outDir": "src/main/resources/public",
+    "outDir": "target/classes/public",
     "skipLibCheck": true
   },
   "include": ["web/**/*.ts"]

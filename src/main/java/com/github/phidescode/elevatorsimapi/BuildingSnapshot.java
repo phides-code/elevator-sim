@@ -9,6 +9,7 @@ public record BuildingSnapshot(List<FloorSnapshot> floors, List<CarSnapshot> car
                         floor.getFloorNumber().value(),
                         floor.getCallButton().isUpPressed(),
                         floor.getCallButton().isDownPressed(),
+                        floor.getDirectionIndicator(),
                         floor.getPeople().stream()
                                 .map(person -> new PersonSnapshot(
                                         person.getName(),
@@ -26,6 +27,7 @@ public record BuildingSnapshot(List<FloorSnapshot> floors, List<CarSnapshot> car
         FloorNumber next = elevator.getNextStop();
         return new CarSnapshot(
                 elevator.getId(),
+                elevator.getStatus(),
                 elevator.getCurrentFloor().value(),
                 elevator.getDoorStatus(),
                 elevator.getTravelDirection(),

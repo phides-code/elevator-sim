@@ -1,5 +1,6 @@
 type Direction = "UP" | "DOWN" | "OFF";
 type DoorStatus = "DOORS_OPEN" | "DOORS_SHUT";
+type ElevatorStatus = "MOVING" | "STOPPED" | "IDLE";
 
 interface PersonSnapshot {
     name: string;
@@ -11,11 +12,13 @@ interface FloorSnapshot {
     number: string;
     upPressed: boolean;
     downPressed: boolean;
+    indicator: Direction;
     people: PersonSnapshot[];
 }
 
 interface CarSnapshot {
     id: number;
+    status: ElevatorStatus;
     floor: string;
     doors: DoorStatus;
     direction: Direction;
@@ -29,20 +32,25 @@ interface BuildingSnapshot {
     cars: CarSnapshot[];
 }
 
+const POLL_INTERVAL_MS = 200;
+
 const buildingEl = document.getElementById("building");
 if (!(buildingEl instanceof HTMLElement)) {
     throw new Error("Missing #building");
 }
 const building: HTMLElement = buildingEl;
 
-function arrow(direction: Direction): string {
-    if (direction === "UP") return "↑";
-    if (direction === "DOWN") return "↓";
-    return "·";
-}
+const placedCars = new Set<number>();
+const carMarkupById = new Map<number, string>();
+let lastFloorsMarkup = "";
+let lastDockMarkup = "";
+let inFlight: Promise<void> | null = null;
+let needsRefresh = false;
 
-function doors(status: DoorStatus): string {
-    return status === "DOORS_OPEN" ? "open" : "shut";
+function directionArrow(direction: Direction): string {
+    if (direction === "UP") return "▲";
+    if (direction === "DOWN") return "▼";
+    return "";
 }
 
 function personLabel(person: PersonSnapshot): string {
@@ -50,48 +58,187 @@ function personLabel(person: PersonSnapshot): string {
     return `<span class="${cls}">${person.name}→${person.destination}</span>`;
 }
 
-function cabinButtons(car: CarSnapshot, floors: FloorSnapshot[]): string {
-    return floors
-        .map((floor) => {
-            const lit = car.cabinButtons.includes(floor.number);
-            return `<button type="button" data-cabin="${car.id}" data-floor="${floor.number}" class="${lit ? "lit" : ""}">${floor.number}</button>`;
-        })
-        .join(" ");
+function lanternClass(indicator: Direction): string {
+    if (indicator === "UP") return "lantern on-up";
+    if (indicator === "DOWN") return "lantern on-down";
+    return "lantern";
 }
 
-function render(state: BuildingSnapshot): string {
-    return state.floors
+function visualFloorIndex(car: CarSnapshot, floors: FloorSnapshot[]): number {
+    const currentIndex = floors.findIndex((floor) => floor.number === car.floor);
+    if (currentIndex < 0) {
+        return 0;
+    }
+    if (car.status === "MOVING") {
+        if (car.direction === "UP") {
+            return Math.max(0, currentIndex - 1);
+        }
+        if (car.direction === "DOWN") {
+            return Math.min(floors.length - 1, currentIndex + 1);
+        }
+    }
+    return currentIndex;
+}
+
+function ensureShell(state: BuildingSnapshot): void {
+    if (building.querySelector(".building-view")) {
+        return;
+    }
+    building.innerHTML = `
+      <div class="building-view">
+        <div class="floor-stack"></div>
+        <div class="shaft" aria-label="Elevator shaft"></div>
+      </div>
+      <div class="cabin-dock"></div>
+    `;
+    building.style.setProperty("--floor-count", String(state.floors.length));
+    building.style.setProperty("--car-count", String(state.cars.length));
+}
+
+function renderFloors(state: BuildingSnapshot): void {
+    const floorStack = building.querySelector(".floor-stack");
+    if (!(floorStack instanceof HTMLElement)) {
+        return;
+    }
+    const markup = state.floors
         .map((floor) => {
-            const carsHere = state.cars.filter((car) => car.floor === floor.number);
             const people = floor.people.map(personLabel).join(" ") || "—";
-            const cars = carsHere
-                .map(
-                    (car) => `
-            <div class="car">
-              <div>#${car.id} ${doors(car.doors)} ${arrow(car.direction)}</div>
-              <div>${car.people.map(personLabel).join(" ") || "—"}</div>
-              <div class="cabin">${cabinButtons(car, state.floors)}</div>
-            </div>`
-                )
-                .join("");
+            const lantern = directionArrow(floor.indicator) || "·";
             return `
             <div class="floor" data-floor="${floor.number}">
               <div class="floor-number">${floor.number}</div>
+              <div class="${lanternClass(floor.indicator)}" title="Hall direction indicator">${lantern}</div>
               <div class="hall">
-                <button type="button" data-hall="UP" data-floor="${floor.number}" class="${floor.upPressed ? "lit" : ""}">Up</button>
-                <button type="button" data-hall="DOWN" data-floor="${floor.number}" class="${floor.downPressed ? "lit" : ""}">Down</button>
+                <button type="button" class="hall-btn ${floor.upPressed ? "lit" : ""}" data-hall="UP" data-floor="${floor.number}" aria-label="Hall up" aria-pressed="${floor.upPressed}">▲</button>
+                <button type="button" class="hall-btn ${floor.downPressed ? "lit" : ""}" data-hall="DOWN" data-floor="${floor.number}" aria-label="Hall down" aria-pressed="${floor.downPressed}">▼</button>
               </div>
               <div class="people">${people}</div>
-              <div class="cars">${cars || ""}</div>
             </div>`;
         })
         .join("");
+    if (markup !== lastFloorsMarkup) {
+        lastFloorsMarkup = markup;
+        floorStack.innerHTML = markup;
+    }
+}
+
+function renderCars(state: BuildingSnapshot): void {
+    const shaft = building.querySelector(".shaft");
+    if (!(shaft instanceof HTMLElement)) {
+        return;
+    }
+    shaft.style.setProperty("--floor-count", String(state.floors.length));
+    shaft.style.setProperty("--car-count", String(Math.max(state.cars.length, 1)));
+
+    const seen = new Set<number>();
+    state.cars.forEach((car, slot) => {
+        seen.add(car.id);
+        const targetIndex = String(visualFloorIndex(car, state.floors));
+        const existing = shaft.querySelector(`[data-car-id="${car.id}"]`);
+        let carEl: HTMLElement;
+        if (existing instanceof HTMLElement) {
+            carEl = existing;
+        } else {
+            carEl = document.createElement("div");
+            carEl.className = "car";
+            carEl.dataset.carId = String(car.id);
+            carEl.style.transition = "none";
+            shaft.appendChild(carEl);
+            placedCars.delete(car.id);
+            carMarkupById.delete(car.id);
+        }
+
+        carEl.style.setProperty("--slot", String(slot));
+        if (carEl.dataset.visualIndex !== targetIndex) {
+            carEl.dataset.visualIndex = targetIndex;
+            carEl.style.setProperty("--floor-index", targetIndex);
+        }
+        carEl.classList.toggle("doors-open", car.doors === "DOORS_OPEN");
+        const travel = directionArrow(car.direction) || "·";
+        const markup = `
+          <div class="car-header">
+            <span>#${car.id}</span>
+            <span class="car-arrow">${travel}</span>
+          </div>
+          <div class="car-people">${car.people.map(personLabel).join(" ") || "—"}</div>
+        `;
+        if (carMarkupById.get(car.id) !== markup) {
+            carMarkupById.set(car.id, markup);
+            carEl.innerHTML = markup;
+        }
+
+        if (!placedCars.has(car.id)) {
+            void carEl.offsetHeight;
+            carEl.style.transition = "";
+            placedCars.add(car.id);
+        }
+    });
+
+    shaft.querySelectorAll("[data-car-id]").forEach((node) => {
+        if (!(node instanceof HTMLElement)) {
+            return;
+        }
+        const id = Number(node.dataset.carId);
+        if (!seen.has(id)) {
+            node.remove();
+            placedCars.delete(id);
+            carMarkupById.delete(id);
+        }
+    });
+}
+
+function renderCabinDock(state: BuildingSnapshot): void {
+    const dock = building.querySelector(".cabin-dock");
+    if (!(dock instanceof HTMLElement)) {
+        return;
+    }
+    const floorNumbers = [...state.floors].map((floor) => floor.number).reverse();
+    const markup = state.cars
+        .map((car) => {
+            const buttons = floorNumbers
+                .map((floorNumber) => {
+                    const lit = car.cabinButtons.includes(floorNumber);
+                    return `<button type="button" class="cabin-btn ${lit ? "lit" : ""}" data-cabin="${car.id}" data-floor="${floorNumber}" aria-label="Cabin ${car.id} floor ${floorNumber}" aria-pressed="${lit}">${floorNumber}</button>`;
+                })
+                .join("");
+            return `
+              <section class="cabin-panel" aria-label="Cabin panel ${car.id}">
+                <h2>Car #${car.id}</h2>
+                <div class="cabin-buttons">${buttons}</div>
+              </section>`;
+        })
+        .join("");
+    if (markup !== lastDockMarkup) {
+        lastDockMarkup = markup;
+        dock.innerHTML = markup;
+    }
+}
+
+function sync(state: BuildingSnapshot): void {
+    ensureShell(state);
+    renderFloors(state);
+    renderCars(state);
+    renderCabinDock(state);
 }
 
 async function refresh(): Promise<void> {
-    const response = await fetch("/state");
-    const state = (await response.json()) as BuildingSnapshot;
-    building.innerHTML = render(state);
+    if (inFlight) {
+        needsRefresh = true;
+        return inFlight;
+    }
+    inFlight = (async () => {
+        try {
+            do {
+                needsRefresh = false;
+                const response = await fetch("/state");
+                const state = (await response.json()) as BuildingSnapshot;
+                sync(state);
+            } while (needsRefresh);
+        } finally {
+            inFlight = null;
+        }
+    })();
+    return inFlight;
 }
 
 async function postJson(path: string, body: object): Promise<void> {
@@ -143,5 +290,5 @@ building.addEventListener("click", async (event) => {
 
 setInterval(() => {
     void refresh();
-}, 500);
+}, POLL_INTERVAL_MS);
 void refresh();

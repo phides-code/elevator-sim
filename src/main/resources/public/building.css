@@ -1,13 +1,26 @@
+:root {
+    --floor-h: 5.75rem;
+    --car-w: 7.5rem;
+    --ink: #1a1a1a;
+    --line: #c8c8c8;
+    --lit: #c45c00;
+    --lit-bg: #fff4e5;
+    --arrived: #0a7a2f;
+    --shaft: #f3f1ec;
+}
+
 body {
-    font-family: system-ui, sans-serif;
+    font-family: "Segoe UI", system-ui, sans-serif;
     margin: 1rem;
+    color: var(--ink);
+    background: #fafaf8;
 }
 
 form {
     display: flex;
     gap: 0.5rem;
     align-items: end;
-    margin-bottom: 1rem;
+    margin-bottom: 1.25rem;
     flex-wrap: wrap;
 }
 
@@ -15,48 +28,207 @@ label {
     display: flex;
     flex-direction: column;
     font-size: 0.85rem;
+    gap: 0.2rem;
+}
+
+input {
+    padding: 0.3rem 0.4rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+}
+
+button {
+    cursor: pointer;
+    font: inherit;
 }
 
 #building {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
-    max-width: 48rem;
+    gap: 1rem;
+    max-width: 56rem;
+}
+
+.building-view {
+    display: grid;
+    grid-template-columns: minmax(16rem, 1fr) auto;
+    gap: 0.75rem;
+    align-items: start;
+}
+
+.floor-stack {
+    display: flex;
+    flex-direction: column;
 }
 
 .floor {
     display: grid;
-    grid-template-columns: 3rem 5rem 1fr 1fr;
+    grid-template-columns: 2.5rem 2.25rem 4.5rem 1fr;
     gap: 0.5rem;
-    align-items: start;
-    padding: 0.4rem 0.5rem;
-    border-bottom: 1px solid #ccc;
+    align-items: center;
+    height: var(--floor-h);
+    box-sizing: border-box;
+    padding: 0 0.5rem;
+    border-bottom: 1px solid var(--line);
+    background: #fff;
 }
 
 .floor-number {
     font-weight: 700;
+    font-size: 1.1rem;
 }
 
-.hall button.lit {
+.lantern {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 4px;
+    border: 2px solid var(--line);
+    background: #eee;
+    color: #999;
+    font-size: 1.25rem;
+    line-height: 1;
+}
+
+.lantern.on-up,
+.lantern.on-down {
+    border-color: var(--ink);
+    background: #111;
+    color: #f5d76e;
+}
+
+.hall {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.hall-btn {
+    width: 2rem;
+    height: 1.55rem;
+    padding: 0;
+    border: 2px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
+    color: var(--ink);
+    font-size: 0.85rem;
+    line-height: 1;
+}
+
+.hall-btn.lit,
+.cabin-btn.lit {
+    border-color: var(--lit);
+    background: var(--lit-bg);
+    color: var(--lit);
+    outline: 2px solid var(--lit);
+    outline-offset: 1px;
+    box-shadow: 0 0 0 3px rgba(196, 92, 0, 0.25);
     font-weight: 700;
 }
 
-.car {
-    display: inline-block;
-    border: 1px solid #333;
-    padding: 0.25rem 0.4rem;
-    margin: 0.15rem 0.15rem 0 0;
-    vertical-align: top;
+.people {
+    font-size: 0.9rem;
 }
 
 .person.arrived {
-    color: #0a0;
+    color: var(--arrived);
+    font-weight: 600;
 }
 
-.cabin {
+.shaft {
+    position: relative;
+    width: calc(var(--car-count, 1) * (var(--car-w) + 0.5rem));
+    height: calc(var(--floor-count, 1) * var(--floor-h));
+    background:
+        repeating-linear-gradient(
+            to bottom,
+            transparent 0,
+            transparent calc(var(--floor-h) - 1px),
+            var(--line) calc(var(--floor-h) - 1px),
+            var(--line) var(--floor-h)
+        ),
+        var(--shaft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.car {
+    position: absolute;
+    top: 0;
+    left: calc(var(--slot, 0) * (var(--car-w) + 0.5rem) + 0.25rem);
+    width: var(--car-w);
+    height: calc(var(--floor-h) - 0.5rem);
     margin-top: 0.25rem;
+    transform: translateY(calc(var(--floor-index, 0) * var(--floor-h)));
+    transition: transform 1.75s linear;
+    box-sizing: border-box;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: #fff;
+    padding: 0.3rem 0.35rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.8rem;
+    z-index: 1;
 }
 
-.cabin button.lit {
+.car.doors-open {
+    border-style: dashed;
+    background: #f7fff9;
+}
+
+.car-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
     font-weight: 700;
+}
+
+.car-arrow {
+    font-size: 1rem;
+}
+
+.car-people {
+    min-height: 1.1rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.cabin-dock {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+}
+
+.cabin-panel {
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.5rem 0.6rem;
+    background: #fff;
+    min-width: 12rem;
+}
+
+.cabin-panel h2 {
+    margin: 0 0 0.4rem;
+    font-size: 0.95rem;
+}
+
+.cabin-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+}
+
+.cabin-btn {
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.35rem;
+    border: 2px solid var(--line);
+    border-radius: 4px;
+    background: #fff;
 }

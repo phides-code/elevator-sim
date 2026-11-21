@@ -29,7 +29,8 @@ public final class ElevatorWeb {
     /**
      * Builds the HTTP app over this building. {@code GET /} serves the HTML
      * shell; {@code /building.css} and compiled {@code /building.js} come from
-     * classpath static files ({@code web/building.ts} via {@code npm run build}).
+     * classpath static files ({@code web/building.ts} compiled into
+     * {@code target/classes/public} during Maven's {@code process-resources}).
      * {@code GET /state} returns a {@link BuildingSnapshot}. {@code POST /people}
      * calls {@link Building#addPerson}; {@code POST /hall} and {@code POST /cabin}
      * call the controller. Domain {@link IllegalArgumentException}s become HTTP
