@@ -5,13 +5,14 @@ import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Runs floor advances and dwells on a real clock: 2 seconds per floor, 10
- * seconds of dwell.
+ * Runs floor advances, dwells, and rider spawns on a single real-time clock:
+ * 2 seconds per floor, 10 seconds of dwell, and 5 seconds between spawns.
  */
 public class LiveMotionScheduler implements MotionScheduler {
 
     private static final long FLOOR_ADVANCE_SECONDS = 2;
     private static final long DWELL_SECONDS = 10;
+    private static final long SPAWN_INTERVAL_SECONDS = 5;
 
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "elevator-motion");
@@ -30,9 +31,15 @@ public class LiveMotionScheduler implements MotionScheduler {
     }
 
     /**
-     * Cancels any pending floor advance or dwell.
+     * Cancels any pending floor advance, dwell, or spawn callback.
      */
     public void shutdown() {
         executor.shutdownNow();
     }
+
+    @Override
+    public void scheduleSpawn(Runnable spawn) {
+        executor.schedule(spawn, SPAWN_INTERVAL_SECONDS, TimeUnit.SECONDS);
+    }
+
 }

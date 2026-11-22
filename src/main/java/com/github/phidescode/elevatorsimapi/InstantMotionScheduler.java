@@ -4,18 +4,21 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * A tick-driven stand-in for the motion clock. Callers queue floor advances and
- * dwells; tests run them one at a time. There is no real delay.
+ * A tick-driven stand-in for the motion clock. Callers queue floor advances,
+ * dwells, and spawn callbacks; tests run them one at a time. There is no real
+ * delay.
  */
 public class InstantMotionScheduler implements MotionScheduler {
     private final List<Runnable> floorAdvances = new ArrayList<>();
     private final List<Runnable> dwellCallbacks = new ArrayList<>();
+    private final List<Runnable> spawnCallbacks = new ArrayList<>();
 
     /**
      * Queues a floor advance to run on the next {@link #tickFloorAdvance()}.
      *
      * @param advance The step to run.
      */
+    @Override
     public void scheduleFloorAdvance(Runnable advance) {
         floorAdvances.add(advance);
     }
@@ -35,6 +38,7 @@ public class InstantMotionScheduler implements MotionScheduler {
      *
      * @param dwell The dwell callback to run.
      */
+    @Override
     public void scheduleDwell(Runnable dwell) {
         dwellCallbacks.add(dwell);
     }
@@ -48,4 +52,25 @@ public class InstantMotionScheduler implements MotionScheduler {
         }
         dwellCallbacks.removeFirst().run();
     }
+
+    /**
+     * Queues a spawn callback to run on the next {@link #tickSpawn()}.
+     *
+     * @param spawn The spawn callback to run.
+     */
+    @Override
+    public void scheduleSpawn(Runnable spawn) {
+        spawnCallbacks.add(spawn);
+    }
+
+    /**
+     * Runs the oldest queued spawn callback, if any.
+     */
+    public void tickSpawn() {
+        if (spawnCallbacks.isEmpty()) {
+            return;
+        }
+        spawnCallbacks.removeFirst().run();
+    }
+
 }
