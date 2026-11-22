@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * A single elevator car: status, doors, cabin panel, riders, travel direction,
@@ -38,7 +39,7 @@ public class Elevator {
         this.status = ElevatorStatus.IDLE;
         this.doorStatus = DoorStatus.DOORS_SHUT;
         this.currentFloor = new FloorNumber("1");
-        this.peopleInElevator = new ArrayList<>();
+        this.peopleInElevator = new CopyOnWriteArrayList<>();
         this.travelDirection = DirectionIndicator.OFF;
         this.stopList = new ArrayList<>();
     }
@@ -285,7 +286,8 @@ public class Elevator {
     }
 
     /**
-     * Ends the door dwell at the current floor. With no stops left the car parks:
+     * Ends the door dwell at the current floor. First clears any riders on
+     * {@code floor} who already arrived. With no stops left the car parks:
      * status {@link ElevatorStatus#IDLE}, doors shut, travel direction and floor
      * indicator off. Otherwise it leaves for the next stop via
      * {@link #depart(Floor)}, keeping its travel direction.
@@ -293,6 +295,8 @@ public class Elevator {
      * @param floor The floor the car is dwelling at.
      */
     public void onDwellElapsed(Floor floor) {
+        floor.removeArrivedPeople();
+
         if (stopList.isEmpty()) {
             setStatus(ElevatorStatus.IDLE);
             setDoorStatus(DoorStatus.DOORS_SHUT);

@@ -3,6 +3,7 @@ package com.github.phidescode.elevatorsimapi;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Represents a single floor in the building. Each floor has a unique number, a
@@ -26,7 +27,7 @@ public class Floor {
         this.floorNumber = floorNumber;
         this.callButton = new CallButton();
         this.directionIndicator = DirectionIndicator.OFF; // The indicator is initially off.
-        this.peopleOnFloor = new ArrayList<>();
+        this.peopleOnFloor = new CopyOnWriteArrayList<>();
     }
 
     /**
@@ -92,6 +93,14 @@ public class Floor {
      */
     public void removePerson(Person person) {
         peopleOnFloor.remove(person);
+    }
+
+    /**
+     * Removes everyone on this floor who has already arrived at their destination,
+     * leaving waiting riders untouched.
+     */
+    public void removeArrivedPeople() {
+        peopleOnFloor.removeIf(Person::hasArrived);
     }
 
     /**

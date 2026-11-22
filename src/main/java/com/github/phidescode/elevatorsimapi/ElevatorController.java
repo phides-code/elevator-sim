@@ -75,7 +75,7 @@ public class ElevatorController {
             if (chosen.getStatus() == ElevatorStatus.IDLE
                     && chosen.getCurrentFloor().equals(callingFloorNumber)) {
                 chosen.openForHallCall(callingFloor, direction);
-                notices.addAll(chosen.exchangePassengers(callingFloor));
+                exchangeAndRecord(chosen, callingFloor);
                 dwellAt(chosen, callingFloor);
                 return;
             }
@@ -180,10 +180,10 @@ public class ElevatorController {
     /**
      * Moves {@code elevator} one floor. Arrives and schedules a dwell when that
      * floor is the next stop; otherwise queues another advance. After arrival,
-     * exchanges passengers and keeps their notices for
-     * {@link #drainNotices()}. After dwell, a car that is still moving gets
-     * another advance. A car that goes idle picks up the nearest lit hall call,
-     * if any.
+     * exchanges passengers, records deliveries on {@link Building}, and keeps
+     * arrival notices for {@link #drainNotices()}. After dwell, a car that is
+     * still moving gets another advance. A car that goes idle picks up the
+     * nearest lit hall call, if any.
      */
     private void onFloorAdvance(Elevator elevator) {
         elevator.advanceOneFloor();
@@ -191,7 +191,7 @@ public class ElevatorController {
             Floor arrivalFloor = building.findFloor(elevator.getCurrentFloor());
 
             elevator.arrive(arrivalFloor);
-            notices.addAll(elevator.exchangePassengers(arrivalFloor));
+            exchangeAndRecord(elevator, arrivalFloor);
             dwellAt(elevator, arrivalFloor);
         } else {
             scheduleNextFloorAdvance(elevator);
@@ -226,5 +226,11 @@ public class ElevatorController {
                         || floor.getCallButton().isDownPressed())
                 .min(Comparator.comparingInt(floor -> Math.abs(floorValue(floor.getFloorNumber()) - here)))
                 .ifPresent(floor -> assignStop(car, floor.getFloorNumber()));
+    }
+
+    private void exchangeAndRecord(Elevator elevator, Floor floor) {
+        List<String> arrivedNotices = elevator.exchangePassengers(floor);
+        notices.addAll(arrivedNotices);
+        building.recordDelivered(arrivedNotices.size());
     }
 }

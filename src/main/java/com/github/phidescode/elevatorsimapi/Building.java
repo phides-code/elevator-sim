@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -18,6 +19,7 @@ public class Building {
     private final List<Floor> floors;
     private final List<Elevator> elevators;
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
+    private final AtomicInteger deliveredCount = new AtomicInteger();
 
     /**
      * Constructs a new Building with a specified number of floors and
@@ -165,5 +167,23 @@ public class Building {
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException(
                         "Elevator " + elevatorId + " does not exist."));
+    }
+
+    /**
+     * Records how many riders just reached their destination.
+     *
+     * @param count Number of riders who stepped off at their destination.
+     */
+    public void recordDelivered(int count) {
+        deliveredCount.addAndGet(count);
+    }
+
+    /**
+     * Gets the total number of riders delivered to their destinations so far.
+     *
+     * @return Cumulative delivered rider count.
+     */
+    public int getDeliveredCount() {
+        return deliveredCount.get();
     }
 }

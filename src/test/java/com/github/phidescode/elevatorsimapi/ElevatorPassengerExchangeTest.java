@@ -330,4 +330,91 @@ public class ElevatorPassengerExchangeTest {
         assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.OFF);
         assertThat(car.getPeople()).containsExactly(alice);
     }
+
+    @Test
+    void removeArrivedPeople_removesOnlyArrivedRidersFromFloor() {
+        FloorNumber seven = new FloorNumber("7");
+        FloorNumber two = new FloorNumber("2");
+        Floor floorSeven = new Floor(seven);
+        Person alice = new Person("Alice", two, seven, new FloorLocation(seven));
+        alice.markArrived();
+        Person bob = new Person("Bob", seven, two, new FloorLocation(seven));
+        floorSeven.addPerson(alice);
+        floorSeven.addPerson(bob);
+
+        floorSeven.removeArrivedPeople();
+
+        assertThat(floorSeven.getPeople()).containsExactly(bob);
+    }
+
+    @Test
+    void onDwellElapsed_whenParkingIdle_clearsArrivedRidersFromFloor() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber seven = new FloorNumber("7");
+        Elevator car = new Elevator(1, new ButtonPanel(List.of(one, seven)));
+        Floor floorSeven = new Floor(seven);
+        Person alice = new Person("Alice", one, seven, new FloorLocation(seven));
+        alice.markArrived();
+        Person bob = new Person("Bob", seven, one, new FloorLocation(seven));
+        floorSeven.addPerson(alice);
+        floorSeven.addPerson(bob);
+        car.setCurrentFloor(seven);
+
+        car.onDwellElapsed(floorSeven);
+
+        assertThat(floorSeven.getPeople()).containsExactly(bob);
+    }
+
+    @Test
+    void onDwellElapsed_whenContinuingToNextStop_clearsArrivedRidersFromFloor() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber five = new FloorNumber("5");
+        FloorNumber eight = new FloorNumber("8");
+        Elevator car = new Elevator(1, new ButtonPanel(List.of(one, five, eight)));
+        Floor floorFive = new Floor(five);
+        Person alice = new Person("Alice", one, five, new FloorLocation(five));
+        alice.markArrived();
+        Person bob = new Person("Bob", five, one, new FloorLocation(five));
+        floorFive.addPerson(alice);
+        floorFive.addPerson(bob);
+        car.setCurrentFloor(five);
+        car.requestStop(eight);
+
+        car.onDwellElapsed(floorFive);
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.MOVING);
+        assertThat(floorFive.getPeople()).containsExactly(bob);
+    }
+
+    @Test
+    void arrival_incrementsDeliveredCount_andDwellClearsArrivedRidersFromFloor() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        building.addPerson(three, seven, "Alice");
+        building.addPerson(three, seven, "Bob");
+
+        assertThat(building.getDeliveredCount()).isZero();
+
+        controller.handleHallCall(three, DirectionIndicator.UP);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        controller.pressCabinButton(car.getId(), seven);
+        scheduler.tickDwell();
+        for (int step = 0; step < 4; step++) {
+            scheduler.tickFloorAdvance();
+        }
+
+        assertThat(building.getDeliveredCount()).isEqualTo(2);
+        assertThat(building.findFloor(seven).getPeople()).hasSize(2);
+
+        scheduler.tickDwell();
+
+        assertThat(building.findFloor(seven).getPeople()).isEmpty();
+        assertThat(building.getDeliveredCount()).isEqualTo(2);
+    }
 }
