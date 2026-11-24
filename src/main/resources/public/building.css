@@ -1,5 +1,5 @@
 :root {
-    --floor-h: 5.75rem;
+    --floor-h: 6.5rem;
     --car-w: 7.5rem;
     --ink: #1a1a1a;
     --line: #c8c8c8;
@@ -174,7 +174,7 @@ button {
     border: 2px solid var(--ink);
     border-radius: 6px;
     background: #fff;
-    padding: 0.3rem 0.35rem;
+    padding: 0.25rem 0.35rem;
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
@@ -192,6 +192,8 @@ button {
     justify-content: space-between;
     align-items: center;
     font-weight: 700;
+    line-height: 1.1;
+    flex-shrink: 0;
 }
 
 .car-arrow {
@@ -199,10 +201,20 @@ button {
 }
 
 .car-people {
-    min-height: 1.1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    font-size: 0.72rem;
+    line-height: 1.15;
+}
+
+.car-people .person {
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
 }
 
 .cabin-dock {
