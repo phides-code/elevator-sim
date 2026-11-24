@@ -87,6 +87,13 @@ public class RiderSpawner {
         running = false;
     }
 
+    /**
+     * @return Maximum unarrived riders allowed in the building at once.
+     */
+    public int getMaxActiveRiders() {
+        return maxActiveRiders;
+    }
+
     private synchronized void onSpawnTick() {
         tickScheduled = false;
         if (!running) {

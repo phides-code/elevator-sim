@@ -1,5 +1,8 @@
 package com.github.phidescode.elevatorsimapi;
 
+import java.util.List;
+import java.util.Random;
+
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.json.JavalinJackson;
@@ -8,10 +11,21 @@ import io.javalin.json.JavalinJackson;
  * Second front door for the sim: HTTP routes over the same
  * {@link ElevatorController} and {@link Building} the CLI uses. Serves a JSON
  * {@link BuildingSnapshot}, static page assets under {@code /public}, and
- * people, hall, and cabin commands. {@link ElevatorSim} is unchanged.
+ * people, hall, cabin, and spawner commands. {@link ElevatorSim} is unchanged.
  */
 public final class ElevatorWeb {
+
+    static final int DEFAULT_MAX_ACTIVE_RIDERS = 6;
+
+    private static final List<String> DEFAULT_NAMES = List.of(
+            "Alice", "Bob", "Carol", "Diego", "Elena", "Frank", "Grace", "Hector",
+            "Iris", "Jonas", "Kira", "Liam", "Maya", "Noah", "Olga", "Priya");
+
     private ElevatorWeb() {
+    }
+
+    /** Body for {@code POST /spawner}: whether auto-spawning should run. */
+    record SpawnerRequest(boolean running) {
     }
 
     /** Body for {@code POST /people}: name and trip floors as strings. */
@@ -27,22 +41,43 @@ public final class ElevatorWeb {
     }
 
     /**
-     * Builds the HTTP app over this building. {@code GET /} serves the HTML
-     * shell; {@code /building.css} and compiled {@code /building.js} come from
-     * classpath static files ({@code web/building.ts} compiled into
-     * {@code target/classes/public} during Maven's {@code process-resources}).
-     * {@code GET /state} returns a {@link BuildingSnapshot}. {@code POST /people}
-     * calls {@link Building#addPerson}; {@code POST /hall} and {@code POST /cabin}
-     * call the controller. Domain {@link IllegalArgumentException}s become HTTP
-     * 400 with the exception message. Tests pass an
-     * {@link InstantMotionScheduler}; the live main will pass a
+     * Builds the HTTP app over this building with a default paused
+     * {@link RiderSpawner} (cap {@value #DEFAULT_MAX_ACTIVE_RIDERS}).
+     *
+     * @param building  Floors and cars to expose.
+     * @param scheduler Motion clock shared with the controller and spawner.
+     * @return A configured Javalin app, not yet started.
+     */
+    public static Javalin createApp(Building building, MotionScheduler scheduler) {
+        Random random = new Random();
+        RiderSpawner spawner = new RiderSpawner(
+                building,
+                scheduler,
+                new NameSource(DEFAULT_NAMES, random),
+                random,
+                DEFAULT_MAX_ACTIVE_RIDERS);
+        return createApp(building, scheduler, spawner);
+    }
+
+    /**
+     * Builds the HTTP app over this building with an injected {@link RiderSpawner}.
+     * {@code GET /} serves the HTML shell; {@code /building.css} and compiled
+     * {@code /building.js} come from classpath static files ({@code web/building.ts}
+     * compiled into {@code target/classes/public} during Maven's
+     * {@code process-resources}). {@code GET /state} returns a
+     * {@link BuildingSnapshot}. {@code POST /people} calls
+     * {@link Building#addPerson}; {@code POST /hall} and {@code POST /cabin} call
+     * the controller; {@code POST /spawner} starts or pauses the spawner. Domain
+     * {@link IllegalArgumentException}s become HTTP 400 with the exception message.
+     * Tests pass an {@link InstantMotionScheduler}; {@link #main} passes a
      * {@link LiveMotionScheduler}.
      *
      * @param building  Floors and cars to expose.
      * @param scheduler Motion clock shared with the controller (tests tick it).
+     * @param spawner   Auto-rider spawner controlled by {@code POST /spawner}.
      * @return A configured Javalin app, not yet started.
      */
-    public static Javalin createApp(Building building, MotionScheduler scheduler) {
+    public static Javalin createApp(Building building, MotionScheduler scheduler, RiderSpawner spawner) {
         ElevatorController controller = new ElevatorController(building, scheduler);
         Javalin app = Javalin.create(config -> {
             config.jsonMapper(new JavalinJackson());
@@ -64,7 +99,8 @@ public final class ElevatorWeb {
                         ctx.html(new String(html.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
                     }
                 })
-                .get("/state", ctx -> ctx.json(BuildingSnapshot.of(building)))
+                .get("/state", ctx -> ctx.json(
+                        BuildingSnapshot.of(building, spawner.isRunning(), spawner.getMaxActiveRiders())))
                 .post("/people", ctx -> {
                     PeopleRequest body = ctx.bodyAsClass(PeopleRequest.class);
                     building.addPerson(
@@ -77,11 +113,20 @@ public final class ElevatorWeb {
                     controller.handleHallCall(
                             new FloorNumber(body.floor()),
                             body.direction());
-                }).post("/cabin", ctx -> {
+                })
+                .post("/cabin", ctx -> {
                     CabinRequest body = ctx.bodyAsClass(CabinRequest.class);
                     controller.pressCabinButton(
                             body.elevator(),
                             new FloorNumber(body.floor()));
+                })
+                .post("/spawner", ctx -> {
+                    SpawnerRequest body = ctx.bodyAsClass(SpawnerRequest.class);
+                    if (body.running()) {
+                        spawner.start();
+                    } else {
+                        spawner.pause();
+                    }
                 });
     }
 

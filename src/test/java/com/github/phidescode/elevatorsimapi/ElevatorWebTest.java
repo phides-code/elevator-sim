@@ -2,6 +2,9 @@ package com.github.phidescode.elevatorsimapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.util.List;
+import java.util.Random;
+
 import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -22,7 +25,8 @@ public class ElevatorWebTest {
             assertThat(response.code()).isEqualTo(200);
             BuildingSnapshot actual = new ObjectMapper()
                     .readValue(response.body().string(), BuildingSnapshot.class);
-            assertThat(actual).isEqualTo(BuildingSnapshot.of(building));
+            assertThat(actual).isEqualTo(
+                    BuildingSnapshot.of(building, false, ElevatorWeb.DEFAULT_MAX_ACTIVE_RIDERS));
         });
     }
 
@@ -168,6 +172,69 @@ public class ElevatorWebTest {
             assertThat(response.code()).isEqualTo(200);
             assertThat(response.header("Content-Type")).contains("javascript");
             assertThat(response.body().string()).contains("/state");
+        });
+    }
+
+    @Test
+    void postSpawnerRunningTrue_startsSpawningAndShowsState() {
+        Building building = new Building(5, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        NameSource names = new NameSource(List.of("Alice"), new Random(1));
+        RiderSpawner spawner = new RiderSpawner(building, scheduler, names, new Random(1), 4);
+        Javalin app = ElevatorWeb.createApp(building, scheduler, spawner);
+
+        JavalinTest.test(app, (server, client) -> {
+            var post = client.post("/spawner", """
+                    {"running":true}
+                    """);
+            assertThat(post.code()).isEqualTo(200);
+
+            BuildingSnapshot started = new ObjectMapper()
+                    .readValue(client.get("/state").body().string(), BuildingSnapshot.class);
+            assertThat(started.spawning()).isTrue();
+            assertThat(started.maxActiveRiders()).isEqualTo(4);
+
+            scheduler.tickSpawn();
+
+            BuildingSnapshot afterTick = new ObjectMapper()
+                    .readValue(client.get("/state").body().string(), BuildingSnapshot.class);
+            assertThat(afterTick.floors())
+                    .flatExtracting(FloorSnapshot::people)
+                    .hasSize(1)
+                    .extracting(PersonSnapshot::name)
+                    .containsExactly("Alice");
+        });
+    }
+
+    @Test
+    void postSpawnerRunningFalse_pausesSpawningAndStopsTicks() {
+        Building building = new Building(5, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        NameSource names = new NameSource(List.of("Alice"), new Random(1));
+        RiderSpawner spawner = new RiderSpawner(building, scheduler, names, new Random(1), 4);
+        Javalin app = ElevatorWeb.createApp(building, scheduler, spawner);
+
+        JavalinTest.test(app, (server, client) -> {
+            client.post("/spawner", """
+                    {"running":true}
+                    """);
+
+            var pause = client.post("/spawner", """
+                    {"running":false}
+                    """);
+            assertThat(pause.code()).isEqualTo(200);
+
+            BuildingSnapshot paused = new ObjectMapper()
+                    .readValue(client.get("/state").body().string(), BuildingSnapshot.class);
+            assertThat(paused.spawning()).isFalse();
+
+            scheduler.tickSpawn();
+
+            BuildingSnapshot afterTick = new ObjectMapper()
+                    .readValue(client.get("/state").body().string(), BuildingSnapshot.class);
+            assertThat(afterTick.floors())
+                    .flatExtracting(FloorSnapshot::people)
+                    .isEmpty();
         });
     }
 }

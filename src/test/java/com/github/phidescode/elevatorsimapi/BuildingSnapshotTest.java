@@ -120,4 +120,20 @@ public class BuildingSnapshotTest {
         assertThat(BuildingSnapshot.of(building).cars().getFirst().status())
                 .isEqualTo(ElevatorStatus.STOPPED);
     }
+
+    @Test
+    void snapshot_includesDeliveredCountAndSpawnerState() {
+        Building building = new Building(5, 1);
+        building.recordDelivered(3);
+
+        BuildingSnapshot defaultShot = BuildingSnapshot.of(building);
+        assertThat(defaultShot.deliveredCount()).isEqualTo(3);
+        assertThat(defaultShot.spawning()).isFalse();
+        assertThat(defaultShot.maxActiveRiders()).isZero();
+
+        BuildingSnapshot liveShot = BuildingSnapshot.of(building, true, 6);
+        assertThat(liveShot.deliveredCount()).isEqualTo(3);
+        assertThat(liveShot.spawning()).isTrue();
+        assertThat(liveShot.maxActiveRiders()).isEqualTo(6);
+    }
 }
