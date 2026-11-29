@@ -1,0 +1,7 @@
+.git
+.idea
+.vscode
+.cursor
+node_modules
+target
+*.log
