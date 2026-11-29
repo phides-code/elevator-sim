@@ -6,7 +6,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Runs floor advances, dwells, and rider spawns on a single real-time clock:
- * 2 seconds per floor, 10 seconds of dwell, and 5 seconds between spawns.
+ * 2 seconds per floor, 5 seconds of dwell, and 10 seconds between spawns.
  */
 public class LiveMotionScheduler implements MotionScheduler {
 

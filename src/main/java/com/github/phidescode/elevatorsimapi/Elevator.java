@@ -348,6 +348,11 @@ public class Elevator {
     /**
      * Whether {@code person} can walk onto this car right now: doors open on
      * {@code floor} and the car is headed toward their destination.
+     *
+     * @param floor  The floor the person is standing on.
+     * @param person The person wishing to board.
+     * @return {@code true} if the car is open on {@code floor} and moving toward
+     *         {@code person}'s destination.
      */
     public boolean canBoard(FloorNumber floor, Person person) {
         return doorStatus == DoorStatus.DOORS_OPEN

@@ -19,7 +19,10 @@ public final class ElevatorWeb {
 
     private static final List<String> DEFAULT_NAMES = List.of(
             "Alice", "Bob", "Carol", "Diego", "Elena", "Frank", "Grace", "Hector",
-            "Iris", "Jonas", "Kira", "Liam", "Maya", "Noah", "Olga", "Priya");
+            "Iris", "Jonas", "Kira", "Liam", "Noah", "Olga", "Priya", "Quinn",
+            "Rosa", "Sam", "Tara", "Uma", "Victor", "Wendy", "Xavier", "Yara",
+            "Zane", "Ben", "Chloe", "Dan", "Eva", "Finn", "Gina", "Hugo",
+            "Ivy", "Jack", "Leo");
 
     private ElevatorWeb() {
     }
@@ -130,6 +133,12 @@ public final class ElevatorWeb {
                 });
     }
 
+    /**
+     * Starts the web simulation on port 7070 using a {@link LiveMotionScheduler}.
+     *
+     * @param args Optional {@code args[0]} = floor count (default 10),
+     *             {@code args[1]} = elevator count (default 2).
+     */
     public static void main(String[] args) {
         int floors = args.length > 0 ? Integer.parseInt(args[0]) : 10;
         int elevators = args.length > 1 ? Integer.parseInt(args[1]) : 2;

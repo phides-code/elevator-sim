@@ -77,6 +77,9 @@ public class Person {
         this.arrived = true;
     }
 
+    /**
+     * @return {@code true} once this person has reached their destination.
+     */
     public boolean hasArrived() {
         return arrived;
     }
