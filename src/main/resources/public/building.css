@@ -1,19 +1,32 @@
 :root {
+    color-scheme: dark;
     --floor-h: 6.5rem;
     --car-w: 7.5rem;
-    --ink: #1a1a1a;
-    --line: #c8c8c8;
-    --lit: #c45c00;
-    --lit-bg: #fff4e5;
-    --arrived: #0a7a2f;
-    --shaft: #f3f1ec;
+    --bg: #12151c;
+    --surface: #1b202b;
+    --surface-btn: #252c3b;
+    --surface-btn-hover: #30394d;
+    --shaft: #0d1016;
+    --ink: #e8ecf4;
+    --muted: #6e788d;
+    --line: #323a4c;
+    --car-border: #8fa3bf;
+    --car-open-bg: #13291f;
+    --car-open-border: #4ade80;
+    --lit: #ff9f1c;
+    --lit-border: #ffd166;
+    --lit-ink: #12151c;
+    --lit-glow: rgba(255, 159, 28, 0.55);
+    --lantern-on: #ffe066;
+    --lantern-on-bg: #2c240a;
+    --arrived: #4ade80;
 }
 
 body {
     font-family: 'Segoe UI', system-ui, sans-serif;
     margin: 1rem;
     color: var(--ink);
-    background: #fafaf8;
+    background: var(--bg);
 }
 
 .controls {
@@ -26,17 +39,22 @@ body {
 
 #toggle-spawner {
     padding: 0.4rem 0.85rem;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--car-border);
     border-radius: 4px;
-    background: #fff;
+    background: var(--surface-btn);
     color: var(--ink);
     font-weight: 600;
 }
 
+#toggle-spawner:hover {
+    background: var(--surface-btn-hover);
+}
+
 #toggle-spawner.running {
-    border-color: var(--lit);
-    background: var(--lit-bg);
-    color: var(--lit);
+    border-color: var(--lit-border);
+    background: var(--lit);
+    color: var(--lit-ink);
+    box-shadow: 0 0 10px var(--lit-glow);
 }
 
 .stat {
@@ -46,6 +64,7 @@ body {
 button {
     cursor: pointer;
     font: inherit;
+    color: var(--ink);
 }
 
 #building {
@@ -65,6 +84,9 @@ button {
 .floor-stack {
     display: flex;
     flex-direction: column;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
 }
 
 .floor {
@@ -76,7 +98,11 @@ button {
     box-sizing: border-box;
     padding: 0 0.5rem;
     border-bottom: 1px solid var(--line);
-    background: #fff;
+    background: var(--surface);
+}
+
+.floor:last-child {
+    border-bottom: none;
 }
 
 .floor-number {
@@ -92,17 +118,18 @@ button {
     height: 2rem;
     border-radius: 4px;
     border: 2px solid var(--line);
-    background: #eee;
-    color: #999;
+    background: var(--shaft);
+    color: var(--muted);
     font-size: 1.25rem;
     line-height: 1;
 }
 
 .lantern.on-up,
 .lantern.on-down {
-    border-color: var(--ink);
-    background: #111;
-    color: #f5d76e;
+    border-color: var(--lantern-on);
+    background: var(--lantern-on-bg);
+    color: var(--lantern-on);
+    box-shadow: 0 0 8px rgba(255, 224, 102, 0.4);
 }
 
 .hall {
@@ -117,20 +144,25 @@ button {
     padding: 0;
     border: 2px solid var(--line);
     border-radius: 4px;
-    background: #fff;
+    background: var(--surface-btn);
     color: var(--ink);
     font-size: 0.85rem;
     line-height: 1;
 }
 
+.hall-btn:hover,
+.cabin-btn:hover {
+    background: var(--surface-btn-hover);
+}
+
 .hall-btn.lit,
 .cabin-btn.lit {
-    border-color: var(--lit);
-    background: var(--lit-bg);
-    color: var(--lit);
+    border-color: var(--lit-border);
+    background: var(--lit);
+    color: var(--lit-ink);
     outline: 2px solid var(--lit);
     outline-offset: 1px;
-    box-shadow: 0 0 0 3px rgba(196, 92, 0, 0.25);
+    box-shadow: 0 0 10px var(--lit-glow);
     font-weight: 700;
 }
 
@@ -171,9 +203,9 @@ button {
     transform: translateY(calc(var(--floor-index, 0) * var(--floor-h)));
     transition: transform 1.75s linear;
     box-sizing: border-box;
-    border: 2px solid var(--ink);
+    border: 2px solid var(--car-border);
     border-radius: 6px;
-    background: #fff;
+    background: var(--surface);
     padding: 0.25rem 0.35rem;
     display: flex;
     flex-direction: column;
@@ -184,7 +216,8 @@ button {
 
 .car.doors-open {
     border-style: dashed;
-    background: #f7fff9;
+    border-color: var(--car-open-border);
+    background: var(--car-open-bg);
 }
 
 .car-header {
@@ -227,7 +260,7 @@ button {
     border: 1px solid var(--line);
     border-radius: 6px;
     padding: 0.5rem 0.6rem;
-    background: #fff;
+    background: var(--surface);
     min-width: 12rem;
 }
 
@@ -248,5 +281,6 @@ button {
     padding: 0 0.35rem;
     border: 2px solid var(--line);
     border-radius: 4px;
-    background: #fff;
+    background: var(--surface-btn);
+    color: var(--ink);
 }
