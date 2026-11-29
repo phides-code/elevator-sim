@@ -70,7 +70,9 @@ public class Building {
     }
 
     /**
-     * Creates a person and places them on the start floor.
+     * Creates a person and places them directly into an open car already
+     * dwelling on {@code start} and headed toward {@code destination}, or onto
+     * the start floor if no such car is open.
      *
      * @param start       Floor where the person appears.
      * @param destination Floor they want to reach (must differ from start).
@@ -87,7 +89,12 @@ public class Building {
         findFloor(destination);
 
         Person person = new Person(name, start, destination, new FloorLocation(start));
-        startFloor.addPerson(person);
+        elevators.stream()
+                .filter(car -> car.canBoard(start, person))
+                .findFirst()
+                .ifPresentOrElse(
+                        car -> car.addPerson(person),
+                        () -> startFloor.addPerson(person));
     }
 
     /**

@@ -417,4 +417,56 @@ public class ElevatorPassengerExchangeTest {
         assertThat(building.findFloor(seven).getPeople()).isEmpty();
         assertThat(building.getDeliveredCount()).isEqualTo(2);
     }
+
+    @Test
+    void personAddedDuringDwell_goingSameWay_boardsOpenCarWithoutPressingButtons() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        FloorNumber nine = new FloorNumber("9");
+        building.addPerson(three, seven, "Alice");
+
+        controller.handleHallCall(three, DirectionIndicator.UP);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        // Car is now dwelling on floor 3 with doors open, headed UP.
+        building.addPerson(three, nine, "Bob");
+
+        assertThat(car.getPeople())
+                .extracting(Person::getName)
+                .containsExactly("Alice", "Bob");
+        assertThat(building.findFloor(three).getPeople()).isEmpty();
+        assertThat(car.getStops()).isEmpty();
+        assertThat(car.getButtonPanel().getPressedFloors()).isEmpty();
+    }
+
+    @Test
+    void personAddedDuringDwell_goingOppositeWay_staysOnFloor() {
+        Building building = new Building(10, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber three = new FloorNumber("3");
+        FloorNumber seven = new FloorNumber("7");
+        building.addPerson(three, seven, "Alice");
+
+        controller.handleHallCall(three, DirectionIndicator.UP);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        // Car is now dwelling on floor 3 with doors open, headed UP.
+        building.addPerson(three, one, "Carol");
+
+        assertThat(car.getPeople())
+                .extracting(Person::getName)
+                .containsExactly("Alice");
+        assertThat(building.findFloor(three).getPeople())
+                .extracting(Person::getName)
+                .containsExactly("Carol");
+    }
 }

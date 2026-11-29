@@ -11,8 +11,8 @@ import java.util.concurrent.TimeUnit;
 public class LiveMotionScheduler implements MotionScheduler {
 
     private static final long FLOOR_ADVANCE_SECONDS = 2;
-    private static final long DWELL_SECONDS = 10;
-    private static final long SPAWN_INTERVAL_SECONDS = 5;
+    private static final long DWELL_SECONDS = 5;
+    private static final long SPAWN_INTERVAL_SECONDS = 10;
 
     private final ScheduledExecutorService executor = Executors.newSingleThreadScheduledExecutor(runnable -> {
         Thread thread = new Thread(runnable, "elevator-motion");

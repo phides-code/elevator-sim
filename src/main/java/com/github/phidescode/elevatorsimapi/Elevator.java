@@ -332,8 +332,7 @@ public class Elevator {
         });
 
         List<Person> boarding = floor.getPeople().stream()
-                .filter(person -> travelDirection != DirectionIndicator.OFF
-                        && isOnPath(person.getDestinationFloor()))
+                .filter(this::isHeadedToward)
                 .toList();
 
         boarding.forEach(person -> {
@@ -344,6 +343,21 @@ public class Elevator {
         return steppingOff.stream()
                 .map(Person::toArrivalNotice)
                 .toList();
+    }
+
+    /**
+     * Whether {@code person} can walk onto this car right now: doors open on
+     * {@code floor} and the car is headed toward their destination.
+     */
+    public boolean canBoard(FloorNumber floor, Person person) {
+        return doorStatus == DoorStatus.DOORS_OPEN
+                && currentFloor.equals(floor)
+                && isHeadedToward(person);
+    }
+
+    private boolean isHeadedToward(Person person) {
+        return travelDirection != DirectionIndicator.OFF
+                && isOnPath(person.getDestinationFloor());
     }
 
     private void setTravelDirection(DirectionIndicator travelDirection) {
