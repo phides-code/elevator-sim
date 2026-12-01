@@ -7,6 +7,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -75,15 +76,9 @@ public final class SessionStore {
      * @return The resolved session and whether it was newly created.
      */
     public synchronized Resolution resolve(String sessionId) {
-        Instant now = clock.instant();
-        evictIdleLocked(now);
-
-        if (sessionId != null) {
-            Entry existing = sessions.get(sessionId);
-            if (existing != null) {
-                existing.lastAccessed = now;
-                return new Resolution(sessionId, existing.session, false);
-            }
+        Optional<SimulationSession> existing = find(sessionId);
+        if (existing.isPresent()) {
+            return new Resolution(sessionId, existing.get(), false);
         }
 
         if (sessions.size() >= maxSessions) {
@@ -92,8 +87,28 @@ public final class SessionStore {
 
         String newId = UUID.randomUUID().toString();
         SimulationSession created = sessionFactory.get();
-        sessions.put(newId, new Entry(created, now));
+        sessions.put(newId, new Entry(created, clock.instant()));
         return new Resolution(newId, created, true);
+    }
+
+    /**
+     * Returns the live session for {@code sessionId} and marks it as just used.
+     * Never creates a session.
+     *
+     * @param sessionId Cookie value sent by the visitor, or {@code null}.
+     * @return The visitor's session, or empty if the id is null, unknown, or
+     *         expired.
+     */
+    public synchronized Optional<SimulationSession> find(String sessionId) {
+        Instant now = clock.instant();
+        evictIdleLocked(now);
+
+        Entry entry = sessions.get(sessionId);
+        if (entry == null) {
+            return Optional.empty();
+        }
+        entry.lastAccessed = now;
+        return Optional.of(entry.session);
     }
 
     /**

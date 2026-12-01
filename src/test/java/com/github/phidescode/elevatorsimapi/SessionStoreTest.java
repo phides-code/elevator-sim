@@ -192,4 +192,38 @@ public class SessionStoreTest {
             shared.shutdown();
         }
     }
+
+    @Test
+    void find_unknownOrNullId_returnsEmptyAndCreatesNothing() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
+        SessionStore store = new SessionStore(
+                () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), () -> {
+                }),
+                Duration.ofMinutes(10),
+                10,
+                clock);
+
+        assertThat(store.find(null)).isEmpty();
+        assertThat(store.find("missing")).isEmpty();
+        assertThat(store.activeCount()).isZero();
+    }
+
+    @Test
+    void find_knownId_returnsSameSessionAndExtendsLifetime() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
+        SessionStore store = new SessionStore(
+                () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), () -> {
+                }),
+                Duration.ofMinutes(5),
+                10,
+                clock);
+        SessionStore.Resolution created = store.resolve(null);
+
+        clock.advance(Duration.ofMinutes(4));
+        assertThat(store.find(created.sessionId())).containsSame(created.session());
+
+        clock.advance(Duration.ofMinutes(4));
+        assertThat(store.evictIdle()).isZero();
+        assertThat(store.activeCount()).isEqualTo(1);
+    }
 }
