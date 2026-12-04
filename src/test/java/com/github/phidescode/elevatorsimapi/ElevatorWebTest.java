@@ -302,7 +302,8 @@ public class ElevatorWebTest {
                     {"running":true}
                     """, req -> req.header("Cookie", cookieA));
 
-            // Subsequent request with Visitor A's cookie reuses the session (no new Set-Cookie).
+            // Subsequent request with Visitor A's cookie reuses the session (no new
+            // Set-Cookie).
             var stateAResponse = client.get("/state", req -> req.header("Cookie", cookieA));
             assertThat(stateAResponse.headers().get("Set-Cookie")).isNull();
             BuildingSnapshot stateA = new ObjectMapper()
@@ -347,6 +348,32 @@ public class ElevatorWebTest {
             assertThat(response.code()).isEqualTo(200);
             assertThat(response.body().string()).isEqualTo("ok");
             assertThat(response.headers().get("Set-Cookie")).isNull();
+            assertThat(sessions.activeCount()).isZero();
+        });
+    }
+
+    @Test
+    void multiSession_apiWithoutValidCookie_returns401AndCreatesNothing() {
+        SessionStore sessions = new SessionStore(
+                () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), () -> {
+                }),
+                Duration.ofMinutes(15),
+                10,
+                10,
+                Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
+        Javalin app = ElevatorWeb.createApp(sessions);
+        TestConfig cookieless = new TestConfig(true, true, java.net.http.HttpClient.newHttpClient());
+
+        JavalinTest.test(app, cookieless, (server, client) -> {
+            var state = client.get("/state");
+            var hall = client.post("/hall", """
+                    {"floor":"3","direction":"UP"}
+                    """, req -> req.header("Cookie", ElevatorWeb.SESSION_COOKIE + "=bogus"));
+
+            assertThat(state.code()).isEqualTo(401);
+            assertThat(state.headers().get("Set-Cookie")).isNull();
+            assertThat(hall.code()).isEqualTo(401);
+            assertThat(hall.headers().get("Set-Cookie")).isNull();
             assertThat(sessions.activeCount()).isZero();
         });
     }

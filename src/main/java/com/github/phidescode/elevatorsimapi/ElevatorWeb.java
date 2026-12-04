@@ -10,6 +10,7 @@ import io.javalin.Javalin;
 import io.javalin.http.Context;
 import io.javalin.http.Cookie;
 import io.javalin.http.SameSite;
+import io.javalin.http.UnauthorizedResponse;
 import io.javalin.http.staticfiles.Location;
 import io.javalin.json.JavalinJackson;
 
@@ -87,20 +88,24 @@ public final class ElevatorWeb {
                 spawner,
                 () -> {
                 });
-        return createApp(ctx -> singleSession);
+        return createApp(ctx -> singleSession, ctx -> singleSession);
     }
 
     /**
-     * Builds a multi-user HTTP app backed by {@code sessions}. Each visitor gets
-     * an isolated {@link SimulationSession} tracked via an {@code HttpOnly}
-     * {@value #SESSION_COOKIE} cookie. {@code GET /health} responds without
-     * allocating a session.
+     * Builds a multi-user HTTP app backed by {@code sessions}. {@code GET /}
+     * resolves or creates an isolated {@link SimulationSession} tracked via an
+     * {@code HttpOnly} {@value #SESSION_COOKIE} cookie; API routes require a
+     * valid cookie and return {@code 401} otherwise. {@code GET /health}
+     * responds without allocating a session.
      *
      * @param sessions Registry managing per-visitor simulation lifecycles.
      * @return A configured Javalin app, not yet started.
      */
     public static Javalin createApp(SessionStore sessions) {
-        return createApp(ctx -> resolveFromCookie(ctx, sessions));
+        return createApp(
+                ctx -> resolveFromCookie(ctx, sessions),
+                ctx -> sessions.find(ctx.cookie(SESSION_COOKIE))
+                        .orElseThrow(UnauthorizedResponse::new));
     }
 
     /**
@@ -149,7 +154,9 @@ public final class ElevatorWeb {
         return resolved.session();
     }
 
-    private static Javalin createApp(Function<Context, SimulationSession> sessionResolver) {
+    private static Javalin createApp(
+            Function<Context, SimulationSession> pageSession,
+            Function<Context, SimulationSession> apiSession) {
         return Javalin.create(config -> {
             config.jsonMapper(new JavalinJackson());
             config.staticFiles.add(staticFiles -> {
@@ -164,7 +171,7 @@ public final class ElevatorWeb {
                     })
                     .get("/health", ctx -> ctx.result("ok"))
                     .get("/", ctx -> {
-                        sessionResolver.apply(ctx);
+                        pageSession.apply(ctx);
                         try (var html = ElevatorWeb.class.getResourceAsStream("/public/index.html")) {
                             if (html == null) {
                                 throw new IllegalStateException("Missing /public/index.html");
@@ -172,9 +179,9 @@ public final class ElevatorWeb {
                             ctx.html(new String(html.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
                         }
                     })
-                    .get("/state", ctx -> ctx.json(sessionResolver.apply(ctx).snapshot()))
+                    .get("/state", ctx -> ctx.json(apiSession.apply(ctx).snapshot()))
                     .post("/people", ctx -> {
-                        SimulationSession session = sessionResolver.apply(ctx);
+                        SimulationSession session = apiSession.apply(ctx);
                         PeopleRequest body = ctx.bodyAsClass(PeopleRequest.class);
                         session.getBuilding().addPerson(
                                 new FloorNumber(body.start()),
@@ -182,21 +189,21 @@ public final class ElevatorWeb {
                                 body.name());
                     })
                     .post("/hall", ctx -> {
-                        SimulationSession session = sessionResolver.apply(ctx);
+                        SimulationSession session = apiSession.apply(ctx);
                         HallRequest body = ctx.bodyAsClass(HallRequest.class);
                         session.getController().handleHallCall(
                                 new FloorNumber(body.floor()),
                                 body.direction());
                     })
                     .post("/cabin", ctx -> {
-                        SimulationSession session = sessionResolver.apply(ctx);
+                        SimulationSession session = apiSession.apply(ctx);
                         CabinRequest body = ctx.bodyAsClass(CabinRequest.class);
                         session.getController().pressCabinButton(
                                 body.elevator(),
                                 new FloorNumber(body.floor()));
                     })
                     .post("/spawner", ctx -> {
-                        SimulationSession session = sessionResolver.apply(ctx);
+                        SimulationSession session = apiSession.apply(ctx);
                         SpawnerRequest body = ctx.bodyAsClass(SpawnerRequest.class);
                         if (body.running()) {
                             session.getSpawner().start();
