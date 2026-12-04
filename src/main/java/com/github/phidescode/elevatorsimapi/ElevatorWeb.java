@@ -30,6 +30,7 @@ public final class ElevatorWeb {
     static final String SESSION_COOKIE = "sim_session";
     static final Duration DEFAULT_SESSION_IDLE_TIMEOUT = Duration.ofMinutes(15);
     static final int DEFAULT_MAX_SESSIONS = 200;
+    static final int DEFAULT_MAX_SESSIONS_PER_CLIENT = 5;
     private static final long EVICTION_SWEEP_SECONDS = 60;
 
     private static final List<String> DEFAULT_NAMES = List.of(
@@ -134,7 +135,7 @@ public final class ElevatorWeb {
     }
 
     private static SimulationSession resolveFromCookie(Context ctx, SessionStore sessions) {
-        SessionStore.Resolution resolved = sessions.resolve(ctx.cookie(SESSION_COOKIE));
+        SessionStore.Resolution resolved = sessions.resolveOrCreate(ctx.cookie(SESSION_COOKIE), ctx.ip());
         if (resolved.created()) {
             Cookie cookie = new Cookie(SESSION_COOKIE, resolved.sessionId());
             cookie.setPath("/");
@@ -253,6 +254,7 @@ public final class ElevatorWeb {
                 },
                 DEFAULT_SESSION_IDLE_TIMEOUT,
                 DEFAULT_MAX_SESSIONS,
+                DEFAULT_MAX_SESSIONS_PER_CLIENT,
                 Clock.systemUTC());
         scheduler.schedulePeriodic(sessions::evictIdle, EVICTION_SWEEP_SECONDS);
 

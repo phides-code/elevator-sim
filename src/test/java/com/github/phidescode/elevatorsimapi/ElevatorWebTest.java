@@ -273,6 +273,7 @@ public class ElevatorWebTest {
                 }),
                 Duration.ofMinutes(15),
                 10,
+                10,
                 Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
         Javalin app = ElevatorWeb.createApp(sessions);
         TestConfig cookieless = new TestConfig(true, true, java.net.http.HttpClient.newHttpClient());
@@ -335,6 +336,7 @@ public class ElevatorWebTest {
                 () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), () -> {
                 }),
                 Duration.ofMinutes(15),
+                10,
                 10,
                 Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC));
         Javalin app = ElevatorWeb.createApp(sessions);

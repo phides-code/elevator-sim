@@ -15,7 +15,11 @@ import org.junit.jupiter.api.Test;
 
 public class SessionStoreTest {
 
+    private static final String CLIENT_A = "client-a";
+    private static final String CLIENT_B = "client-b";
+
     private static final class MutableClock extends Clock {
+
         private Instant current;
 
         MutableClock(Instant start) {
@@ -43,18 +47,19 @@ public class SessionStoreTest {
     }
 
     @Test
-    void resolve_unknownOrNullId_createsDistinctSessions_andReusesKnownId() {
+    void resolveOrCreate_unknownOrNullId_createsDistinctSessions_andReusesKnownId() {
         MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
         SessionStore store = new SessionStore(
                 () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), () -> {
                 }),
                 Duration.ofMinutes(10),
                 10,
+                10,
                 clock);
 
-        SessionStore.Resolution first = store.resolve(null);
-        SessionStore.Resolution second = store.resolve("non-existent-id");
-        SessionStore.Resolution reused = store.resolve(first.sessionId());
+        SessionStore.Resolution first = store.resolveOrCreate(null, CLIENT_A);
+        SessionStore.Resolution second = store.resolveOrCreate("non-existent-id", CLIENT_A);
+        SessionStore.Resolution reused = store.resolveOrCreate(first.sessionId(), CLIENT_A);
 
         assertThat(first.created()).isTrue();
         assertThat(second.created()).isTrue();
@@ -73,9 +78,10 @@ public class SessionStoreTest {
                 () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), closedCount::incrementAndGet),
                 Duration.ofMinutes(5),
                 10,
+                10,
                 clock);
 
-        SessionStore.Resolution res = store.resolve(null);
+        SessionStore.Resolution res = store.resolveOrCreate(null, CLIENT_A);
         res.session().getSpawner().start();
         assertThat(res.session().getSpawner().isRunning()).isTrue();
 
@@ -91,19 +97,20 @@ public class SessionStoreTest {
     }
 
     @Test
-    void resolve_touchingSession_extendsLifetimePastOriginalTimeout() {
+    void resolveOrCreate_touchingSession_extendsLifetimePastOriginalTimeout() {
         MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
         SessionStore store = new SessionStore(
                 () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), () -> {
                 }),
                 Duration.ofMinutes(5),
                 10,
+                10,
                 clock);
 
-        SessionStore.Resolution created = store.resolve(null);
+        SessionStore.Resolution created = store.resolveOrCreate(null, CLIENT_A);
 
         clock.advance(Duration.ofMinutes(4));
-        SessionStore.Resolution touched = store.resolve(created.sessionId());
+        SessionStore.Resolution touched = store.resolveOrCreate(created.sessionId(), CLIENT_A);
         assertThat(touched.created()).isFalse();
 
         clock.advance(Duration.ofMinutes(4));
@@ -112,7 +119,7 @@ public class SessionStoreTest {
     }
 
     @Test
-    void resolve_whenAtMaxSessions_evictsLeastRecentlyUsedAndClosesIt() {
+    void resolveOrCreate_whenAtMaxSessions_evictsLeastRecentlyUsedAndClosesIt() {
         MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
         List<Integer> closedOrder = new ArrayList<>();
         AtomicInteger nextNumber = new AtomicInteger(1);
@@ -123,23 +130,52 @@ public class SessionStoreTest {
                 },
                 Duration.ofMinutes(15),
                 2,
+                10,
                 clock);
 
-        SessionStore.Resolution first = store.resolve(null);
+        SessionStore.Resolution first = store.resolveOrCreate(null, CLIENT_A);
         clock.advance(Duration.ofSeconds(10));
-        SessionStore.Resolution second = store.resolve(null);
+        SessionStore.Resolution second = store.resolveOrCreate(null, CLIENT_B);
         clock.advance(Duration.ofSeconds(10));
         // Touch first so second becomes least recently used.
-        store.resolve(first.sessionId());
+        store.resolveOrCreate(first.sessionId(), CLIENT_A);
         clock.advance(Duration.ofSeconds(10));
 
-        SessionStore.Resolution third = store.resolve(null);
+        SessionStore.Resolution third = store.resolveOrCreate(null, CLIENT_A);
 
         assertThat(store.activeCount()).isEqualTo(2);
         assertThat(closedOrder).containsExactly(2);
-        assertThat(store.resolve(first.sessionId()).created()).isFalse();
-        assertThat(store.resolve(third.sessionId()).created()).isFalse();
-        assertThat(store.resolve(second.sessionId()).created()).isTrue();
+        assertThat(store.resolveOrCreate(first.sessionId(), CLIENT_A).created()).isFalse();
+        assertThat(store.resolveOrCreate(third.sessionId(), CLIENT_A).created()).isFalse();
+        assertThat(store.resolveOrCreate(second.sessionId(), CLIENT_B).created()).isTrue();
+    }
+
+    @Test
+    void resolveOrCreate_sixthSessionForSameClient_evictsThatClientsOldestOnly() {
+        MutableClock clock = new MutableClock(Instant.parse("2026-01-01T00:00:00Z"));
+        List<Integer> closedOrder = new ArrayList<>();
+        AtomicInteger nextNumber = new AtomicInteger(1);
+        SessionStore store = new SessionStore(
+                () -> {
+                    int num = nextNumber.getAndIncrement();
+                    return ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), () -> closedOrder.add(num));
+                },
+                Duration.ofMinutes(15),
+                10,
+                5,
+                clock);
+
+        SessionStore.Resolution clientB = store.resolveOrCreate(null, CLIENT_B);
+        List<SessionStore.Resolution> clientA = new ArrayList<>();
+        for (int i = 0; i < 6; i++) {
+            clock.advance(Duration.ofSeconds(1));
+            clientA.add(store.resolveOrCreate(null, CLIENT_A));
+        }
+
+        assertThat(store.activeCount()).isEqualTo(6);
+        assertThat(closedOrder).containsExactly(2);
+        assertThat(store.find(clientA.getFirst().sessionId())).isEmpty();
+        assertThat(store.find(clientB.sessionId())).isPresent();
     }
 
     @Test
@@ -150,10 +186,11 @@ public class SessionStoreTest {
                 () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), closedCount::incrementAndGet),
                 Duration.ofMinutes(15),
                 10,
+                10,
                 clock);
 
-        store.resolve(null);
-        store.resolve(null);
+        store.resolveOrCreate(null, CLIENT_A);
+        store.resolveOrCreate(null, CLIENT_B);
 
         store.closeAll();
 
@@ -201,6 +238,7 @@ public class SessionStoreTest {
                 }),
                 Duration.ofMinutes(10),
                 10,
+                10,
                 clock);
 
         assertThat(store.find(null)).isEmpty();
@@ -216,8 +254,9 @@ public class SessionStoreTest {
                 }),
                 Duration.ofMinutes(5),
                 10,
+                10,
                 clock);
-        SessionStore.Resolution created = store.resolve(null);
+        SessionStore.Resolution created = store.resolveOrCreate(null, CLIENT_A);
 
         clock.advance(Duration.ofMinutes(4));
         assertThat(store.find(created.sessionId())).containsSame(created.session());

@@ -10,12 +10,14 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.function.Predicate;
 
 /**
  * In-memory registry of isolated {@link SimulationSession}s keyed by opaque
- * session id. Evicts idle sessions after {@code idleTimeout} and caps total
- * active sessions at {@code maxSessions} by evicting the least-recently-used
- * session.
+ * session id. Evicts idle sessions after {@code idleTimeout}, caps each client
+ * at {@code maxSessionsPerClient} by evicting that client's least-recently-used
+ * session, and caps total active sessions at {@code maxSessions} by evicting
+ * the least-recently-used session overall.
  */
 public final class SessionStore {
 
@@ -31,10 +33,12 @@ public final class SessionStore {
 
     private static final class Entry {
         final SimulationSession session;
+        final String clientKey;
         Instant lastAccessed;
 
-        Entry(SimulationSession session, Instant lastAccessed) {
+        Entry(SimulationSession session, String clientKey, Instant lastAccessed) {
             this.session = session;
+            this.clientKey = clientKey;
             this.lastAccessed = lastAccessed;
         }
     }
@@ -42,19 +46,23 @@ public final class SessionStore {
     private final Supplier<SimulationSession> sessionFactory;
     private final Duration idleTimeout;
     private final int maxSessions;
+    private final int maxSessionsPerClient;
     private final Clock clock;
     private final Map<String, Entry> sessions = new HashMap<>();
 
     /**
-     * @param sessionFactory Factory that builds a fresh isolated session.
-     * @param idleTimeout    How long an untouched session stays alive.
-     * @param maxSessions    Upper bound on simultaneous live sessions.
-     * @param clock          Time source for idle tracking (injectable for tests).
+     * @param sessionFactory       Factory that builds a fresh isolated session.
+     * @param idleTimeout          How long an untouched session stays alive.
+     * @param maxSessions          Upper bound on simultaneous live sessions.
+     * @param maxSessionsPerClient Upper bound on live sessions owned by one client.
+     * @param clock                Time source for idle tracking (injectable for
+     *                             tests).
      */
     public SessionStore(
             Supplier<SimulationSession> sessionFactory,
             Duration idleTimeout,
             int maxSessions,
+            int maxSessionsPerClient,
             Clock clock) {
         if (idleTimeout.isNegative() || idleTimeout.isZero()) {
             throw new IllegalArgumentException("idleTimeout must be positive.");
@@ -62,32 +70,43 @@ public final class SessionStore {
         if (maxSessions < 1) {
             throw new IllegalArgumentException("maxSessions must be at least 1.");
         }
+        if (maxSessionsPerClient < 1) {
+            throw new IllegalArgumentException("maxSessionsPerClient must be at least 1.");
+        }
         this.sessionFactory = sessionFactory;
         this.idleTimeout = idleTimeout;
         this.maxSessions = maxSessions;
+        this.maxSessionsPerClient = maxSessionsPerClient;
         this.clock = clock;
     }
 
     /**
      * Returns the existing non-expired session for {@code sessionId}, or creates
-     * a new one if {@code sessionId} is null, unknown, or expired.
+     * a new one owned by {@code clientKey} if {@code sessionId} is null, unknown,
+     * or expired.
      *
      * @param sessionId Cookie value sent by the visitor, or {@code null}.
+     * @param clientKey Identifies the visitor that would own a new session.
      * @return The resolved session and whether it was newly created.
      */
-    public synchronized Resolution resolve(String sessionId) {
+    public synchronized Resolution resolveOrCreate(String sessionId, String clientKey) {
         Optional<SimulationSession> existing = find(sessionId);
         if (existing.isPresent()) {
             return new Resolution(sessionId, existing.get(), false);
         }
 
+        Predicate<Entry> ownedByClient = entry -> entry.clientKey.equals(clientKey);
+        if (sessions.values().stream().filter(ownedByClient).count() >= maxSessionsPerClient) {
+            evictLeastRecentlyUsedLocked(ownedByClient);
+        }
+
         if (sessions.size() >= maxSessions) {
-            evictLeastRecentlyUsedLocked();
+            evictLeastRecentlyUsedLocked(entry -> true);
         }
 
         String newId = UUID.randomUUID().toString();
         SimulationSession created = sessionFactory.get();
-        sessions.put(newId, new Entry(created, clock.instant()));
+        sessions.put(newId, new Entry(created, clientKey, clock.instant()));
         return new Resolution(newId, created, true);
     }
 
@@ -150,8 +169,9 @@ public final class SessionStore {
         return evicted;
     }
 
-    private void evictLeastRecentlyUsedLocked() {
+    private void evictLeastRecentlyUsedLocked(Predicate<Entry> scope) {
         sessions.entrySet().stream()
+                .filter(entry -> scope.test(entry.getValue()))
                 .min(Comparator.comparing(entry -> entry.getValue().lastAccessed))
                 .ifPresent(oldest -> {
                     oldest.getValue().session.close();
