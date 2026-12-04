@@ -140,7 +140,8 @@ public final class ElevatorWeb {
     }
 
     private static SimulationSession resolveFromCookie(Context ctx, SessionStore sessions) {
-        SessionStore.Resolution resolved = sessions.resolveOrCreate(ctx.cookie(SESSION_COOKIE), ctx.ip());
+        SessionStore.Resolution resolved = sessions.resolveOrCreate(
+                ctx.cookie(SESSION_COOKIE), clientKey(ctx));
         if (resolved.created()) {
             Cookie cookie = new Cookie(SESSION_COOKIE, resolved.sessionId());
             cookie.setPath("/");
@@ -152,6 +153,20 @@ public final class ElevatorWeb {
             ctx.cookie(cookie);
         }
         return resolved.session();
+    }
+
+    // Trusted only because port 7070 is published on 127.0.0.1 and Caddy replaces
+    // any incoming X-Forwarded-For.
+    private static String clientKey(Context ctx) {
+        String forwarded = ctx.header("X-Forwarded-For");
+        if (forwarded != null) {
+            int comma = forwarded.indexOf(',');
+            String first = (comma >= 0 ? forwarded.substring(0, comma) : forwarded).trim();
+            if (!first.isEmpty()) {
+                return first;
+            }
+        }
+        return ctx.ip();
     }
 
     private static Javalin createApp(

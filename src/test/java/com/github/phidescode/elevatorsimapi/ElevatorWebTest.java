@@ -6,9 +6,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 
@@ -375,6 +378,54 @@ public class ElevatorWebTest {
             assertThat(hall.code()).isEqualTo(401);
             assertThat(hall.headers().get("Set-Cookie")).isNull();
             assertThat(sessions.activeCount()).isZero();
+        });
+    }
+
+    @Test
+    void multiSession_sixthPageLoadFromSameForwardedIp_evictsOnlyThatIpsOldestSession() {
+        AtomicReference<Instant> now = new AtomicReference<>(Instant.parse("2026-01-01T00:00:00Z"));
+        Clock clock = new Clock() {
+            @Override
+            public ZoneId getZone() {
+                return ZoneOffset.UTC;
+            }
+
+            @Override
+            public Clock withZone(ZoneId zone) {
+                return this;
+            }
+
+            @Override
+            public Instant instant() {
+                return now.get();
+            }
+        };
+        SessionStore sessions = new SessionStore(
+                () -> ElevatorWeb.createSession(5, 1, new InstantMotionScheduler(), () -> {
+                }),
+                Duration.ofMinutes(15),
+                10,
+                5,
+                clock);
+        Javalin app = ElevatorWeb.createApp(sessions);
+        TestConfig cookieless = new TestConfig(true, true, java.net.http.HttpClient.newHttpClient());
+
+        JavalinTest.test(app, cookieless, (server, client) -> {
+            var bystanderRoot = client.get("/", req -> req.header("X-Forwarded-For", "198.51.100.9"));
+            String bystanderCookie = bystanderRoot.headers().get("Set-Cookie").getFirst().split(";", 2)[0];
+
+            List<String> flooderCookies = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                now.updateAndGet(t -> t.plusSeconds(1));
+                var root = client.get("/", req -> req.header("X-Forwarded-For", "203.0.113.7, 10.0.0.1"));
+                flooderCookies.add(root.headers().get("Set-Cookie").getFirst().split(";", 2)[0]);
+            }
+
+            assertThat(sessions.activeCount()).isEqualTo(6);
+            assertThat(client.get("/state", req -> req.header("Cookie", flooderCookies.getFirst())).code())
+                    .isEqualTo(401);
+            assertThat(client.get("/state", req -> req.header("Cookie", bystanderCookie)).code())
+                    .isEqualTo(200);
         });
     }
 }
