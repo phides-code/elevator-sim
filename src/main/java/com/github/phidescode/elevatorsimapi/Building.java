@@ -16,6 +16,8 @@ import org.jline.terminal.Terminal;
  */
 public class Building {
 
+    static final int MAX_ACTIVE_RIDERS = 60;
+    static final int MAX_NAME_LENGTH = 32;
     private final List<Floor> floors;
     private final List<Elevator> elevators;
     private static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
@@ -76,15 +78,26 @@ public class Building {
      *
      * @param start       Floor where the person appears.
      * @param destination Floor they want to reach (must differ from start).
-     * @param name        Display name for the person.
-     * @throws IllegalArgumentException if start equals destination, or either
-     *                                  floor does not exist in this building.
+     * @param name        Display name for the person (at most
+     *                    {@value #MAX_NAME_LENGTH} characters).
+     * @throws IllegalArgumentException if {@code name} is null or too long, the
+     *                                  building already holds
+     *                                  {@value #MAX_ACTIVE_RIDERS} active
+     *                                  riders, start equals destination, or
+     *                                  either floor does not exist in this
+     *                                  building.
      */
     public void addPerson(FloorNumber start, FloorNumber destination, String name) {
+        if (name == null || name.length() > MAX_NAME_LENGTH) {
+            throw new IllegalArgumentException(
+                    "Name must be at most " + MAX_NAME_LENGTH + " characters.");
+        }
+        if (countActiveRiders() >= MAX_ACTIVE_RIDERS) {
+            throw new IllegalArgumentException("Building is full.");
+        }
         if (start.equals(destination)) {
             throw new IllegalArgumentException("Start and destination must be different.");
         }
-
         Floor startFloor = findFloor(start);
         findFloor(destination);
 
@@ -192,5 +205,22 @@ public class Building {
      */
     public int getDeliveredCount() {
         return deliveredCount.get();
+    }
+
+    /**
+     * Counts riders who have not yet arrived at their destination across all
+     * floors and elevator cars.
+     *
+     * @return Number of active (unarrived) riders currently in the building.
+     */
+    public long countActiveRiders() {
+        long onFloors = floors.stream()
+                .flatMap(floor -> floor.getPeople().stream())
+                .filter(person -> !person.hasArrived())
+                .count();
+        long inCars = elevators.stream()
+                .flatMap(car -> car.getPeople().stream())
+                .count();
+        return onFloors + inCars;
     }
 }

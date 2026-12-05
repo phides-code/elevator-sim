@@ -44,7 +44,7 @@ public class RiderSpawner {
      * reached {@code maxActiveRiders}.
      */
     public void spawnOne() {
-        if (countActiveRiders() >= maxActiveRiders) {
+        if (building.countActiveRiders() >= maxActiveRiders) {
             return;
         }
 
@@ -102,16 +102,5 @@ public class RiderSpawner {
         spawnOne();
         tickScheduled = true;
         scheduler.scheduleSpawn(this::onSpawnTick);
-    }
-
-    private long countActiveRiders() {
-        long onFloors = building.getFloors().stream()
-                .flatMap(floor -> floor.getPeople().stream())
-                .filter(person -> !person.hasArrived())
-                .count();
-        long inCars = building.getElevators().stream()
-                .flatMap(car -> car.getPeople().stream())
-                .count();
-        return onFloors + inCars;
     }
 }

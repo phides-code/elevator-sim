@@ -106,6 +106,32 @@ class BuildingTest {
     }
 
     @Test
+    void addPerson_whenBuildingIsFull_throws() {
+        Building building = new Building(3, 1);
+        FloorNumber start = new FloorNumber("1");
+        FloorNumber destination = new FloorNumber("3");
+        for (int i = 0; i < Building.MAX_ACTIVE_RIDERS; i++) {
+            building.addPerson(start, destination, "Rider" + i);
+        }
+
+        assertThatThrownBy(() -> building.addPerson(start, destination, "Overflow"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("full");
+    }
+
+    @Test
+    void addPerson_whenNameTooLong_throws() {
+        Building building = new Building(3, 1);
+        String longName = "a".repeat(Building.MAX_NAME_LENGTH + 1);
+
+        assertThatThrownBy(() -> building.addPerson(
+                new FloorNumber("1"),
+                new FloorNumber("3"),
+                longName))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void findFloor_returnsMatchingFloor() {
         Building building = new Building(10, 1);
 
