@@ -1,6 +1,9 @@
 package com.github.phidescode.elevatorsimapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 public class BuildingSnapshotTest {
@@ -135,5 +138,24 @@ public class BuildingSnapshotTest {
         assertThat(liveShot.deliveredCount()).isEqualTo(3);
         assertThat(liveShot.spawning()).isTrue();
         assertThat(liveShot.maxActiveRiders()).isEqualTo(6);
+    }
+
+    @Test
+    void snapshot_exposesHallButtonCapabilitiesPerFloor() {
+        Building building = new Building(3, 1);
+
+        List<FloorSnapshot> floors = BuildingSnapshot.of(building).floors();
+
+        assertThat(floors.get(0).number()).isEqualTo("3");
+        assertThat(floors.get(0).hasUp()).isFalse();
+        assertThat(floors.get(0).hasDown()).isTrue();
+
+        assertThat(floors.get(1).number()).isEqualTo("2");
+        assertThat(floors.get(1).hasUp()).isTrue();
+        assertThat(floors.get(1).hasDown()).isTrue();
+
+        assertThat(floors.get(2).number()).isEqualTo("1");
+        assertThat(floors.get(2).hasUp()).isTrue();
+        assertThat(floors.get(2).hasDown()).isFalse();
     }
 }

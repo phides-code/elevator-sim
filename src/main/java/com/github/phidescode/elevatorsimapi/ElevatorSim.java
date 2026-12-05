@@ -215,6 +215,8 @@ public class ElevatorSim {
 
         } catch (NumberFormatException e) {
             addMessage("Error: Invalid elevator or floor number format.");
+        } catch (IllegalArgumentException e) {
+            addMessage("Error: " + e.getMessage());
         }
     }
 

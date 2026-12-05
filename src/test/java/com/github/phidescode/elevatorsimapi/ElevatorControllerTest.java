@@ -1,6 +1,7 @@
 package com.github.phidescode.elevatorsimapi;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
@@ -360,5 +361,69 @@ class ElevatorControllerTest {
         assertThat(car.getStatus()).isEqualTo(ElevatorStatus.IDLE);
         assertThat(car.getTravelDirection()).isEqualTo(DirectionIndicator.OFF);
         assertThat(building.findFloor(two).getDirectionIndicator()).isEqualTo(DirectionIndicator.OFF);
+    }
+
+    @Test
+    void callHall_upOnTopFloor_throwsAndLeavesCarsIdle() {
+        Building building = new Building(4, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber top = new FloorNumber("4");
+
+        assertThatThrownBy(() -> controller.handleHallCall(top, DirectionIndicator.UP))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("UP");
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.IDLE);
+        assertThat(car.getStops()).isEmpty();
+        assertThat(building.findFloor(top).getCallButton().isUpPressed()).isFalse();
+    }
+
+    @Test
+    void callHall_downOnBottomFloor_throwsWithoutOpeningIdleCarDoors() {
+        Building building = new Building(4, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber bottom = new FloorNumber("1");
+
+        assertThatThrownBy(() -> controller.handleHallCall(bottom, DirectionIndicator.DOWN))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("DOWN");
+
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.IDLE);
+        assertThat(car.getDoorStatus()).isEqualTo(DoorStatus.DOORS_SHUT);
+        assertThat(building.findFloor(bottom).getDirectionIndicator()).isEqualTo(DirectionIndicator.OFF);
+    }
+
+    @Test
+    void arrivingAtTopAndBottomFloors_opensDoorsAndGoesIdleCleanly() {
+        Building building = new Building(3, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        ElevatorController controller = new ElevatorController(building, scheduler);
+        Elevator car = building.getElevators().getFirst();
+        FloorNumber bottom = new FloorNumber("1");
+        FloorNumber top = new FloorNumber("3");
+
+        controller.pressCabinButton(car.getId(), top);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        assertThat(car.getCurrentFloor()).isEqualTo(top);
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.STOPPED);
+        assertThat(car.getDoorStatus()).isEqualTo(DoorStatus.DOORS_OPEN);
+
+        scheduler.tickDwell();
+        controller.pressCabinButton(car.getId(), bottom);
+        scheduler.tickFloorAdvance();
+        scheduler.tickFloorAdvance();
+
+        assertThat(car.getCurrentFloor()).isEqualTo(bottom);
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.STOPPED);
+        assertThat(car.getDoorStatus()).isEqualTo(DoorStatus.DOORS_OPEN);
+
+        scheduler.tickDwell();
+        assertThat(car.getStatus()).isEqualTo(ElevatorStatus.IDLE);
     }
 }

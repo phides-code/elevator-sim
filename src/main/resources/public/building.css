@@ -144,9 +144,13 @@ button {
     gap: 0.25rem;
 }
 
-.hall-btn {
+.hall-btn,
+.hall-btn-spacer {
     width: 2rem;
     height: 1.55rem;
+}
+
+.hall-btn {
     padding: 0;
     border: 2px solid var(--line);
     border-radius: 4px;
@@ -155,7 +159,6 @@ button {
     font-size: 0.85rem;
     line-height: 1;
 }
-
 .hall-btn:hover,
 .cabin-btn:hover {
     background: var(--surface-btn-hover);
@@ -363,9 +366,12 @@ button {
         gap: 0.2rem;
     }
 
-    .hall-btn {
+    .hall-btn,
+    .hall-btn-spacer {
         width: 1.6rem;
         height: 1.65rem;
+    }
+    .hall-btn {
         font-size: 0.75rem;
     }
 

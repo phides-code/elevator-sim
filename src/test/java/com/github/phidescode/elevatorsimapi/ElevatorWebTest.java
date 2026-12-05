@@ -428,4 +428,29 @@ public class ElevatorWebTest {
                     .isEqualTo(200);
         });
     }
+
+    @Test
+    void postHall_absentTerminalButton_returns400AndLeavesCarsIdle() {
+        Building building = new Building(4, 1);
+        InstantMotionScheduler scheduler = new InstantMotionScheduler();
+        Javalin app = ElevatorWeb.createApp(building, scheduler);
+
+        JavalinTest.test(app, (server, client) -> {
+            var topUp = client.post("/hall", """
+                    {"floor":"4","direction":"UP"}
+                    """);
+            var bottomDown = client.post("/hall", """
+                    {"floor":"1","direction":"DOWN"}
+                    """);
+
+            assertThat(topUp.code()).isEqualTo(400);
+            assertThat(topUp.body().string()).contains("UP");
+            assertThat(bottomDown.code()).isEqualTo(400);
+            assertThat(bottomDown.body().string()).contains("DOWN");
+
+            CarSnapshot car = BuildingSnapshot.of(building).cars().getFirst();
+            assertThat(car.status()).isEqualTo(ElevatorStatus.IDLE);
+            assertThat(car.doors()).isEqualTo(DoorStatus.DOORS_SHUT);
+        });
+    }
 }

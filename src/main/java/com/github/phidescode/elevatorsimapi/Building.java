@@ -37,7 +37,10 @@ public class Building {
 
         // Floors 1..N (1 is always the lowest).
         this.floors = IntStream.rangeClosed(1, numberOfFloors)
-                .mapToObj(i -> new Floor(new FloorNumber(String.valueOf(i))))
+                .mapToObj(i -> new Floor(
+                        new FloorNumber(String.valueOf(i)),
+                        i < numberOfFloors,
+                        i > 1))
                 .collect(Collectors.toList());
 
         // Each elevator gets a full button panel and starts on floor 1.

@@ -10,6 +10,8 @@ interface PersonSnapshot {
 
 interface FloorSnapshot {
     number: string;
+    hasUp: boolean;
+    hasDown: boolean;
     upPressed: boolean;
     downPressed: boolean;
     indicator: Direction;
@@ -131,6 +133,20 @@ function ensureShell(state: BuildingSnapshot): void {
     building.style.setProperty('--car-count', String(state.cars.length));
 }
 
+function hallButton(
+    floorNumber: string,
+    direction: 'UP' | 'DOWN',
+    present: boolean,
+    pressed: boolean,
+): string {
+    if (!present) {
+        return '<span class="hall-btn-spacer" aria-hidden="true"></span>';
+    }
+    const arrow = direction === 'UP' ? '▲' : '▼';
+    const label = direction === 'UP' ? 'Hall up' : 'Hall down';
+    return `<button type="button" class="hall-btn ${pressed ? 'lit' : ''}" data-hall="${direction}" data-floor="${floorNumber}" aria-label="${label}" aria-pressed="${pressed}">${arrow}</button>`;
+}
+
 function renderFloors(state: BuildingSnapshot): void {
     const floorStack = building.querySelector('.floor-stack');
     if (!(floorStack instanceof HTMLElement)) {
@@ -144,9 +160,9 @@ function renderFloors(state: BuildingSnapshot): void {
             <div class="floor" data-floor="${floor.number}">
               <div class="floor-number">${floor.number}</div>
               <div class="${lanternClass(floor.indicator)}" title="Hall direction indicator">${lantern}</div>
-              <div class="hall">
-                <button type="button" class="hall-btn ${floor.upPressed ? 'lit' : ''}" data-hall="UP" data-floor="${floor.number}" aria-label="Hall up" aria-pressed="${floor.upPressed}">▲</button>
-                <button type="button" class="hall-btn ${floor.downPressed ? 'lit' : ''}" data-hall="DOWN" data-floor="${floor.number}" aria-label="Hall down" aria-pressed="${floor.downPressed}">▼</button>
+                            <div class="hall">
+                ${hallButton(floor.number, 'UP', floor.hasUp, floor.upPressed)}
+                ${hallButton(floor.number, 'DOWN', floor.hasDown, floor.downPressed)}
               </div>
               <div class="people">${people}</div>
             </div>`;

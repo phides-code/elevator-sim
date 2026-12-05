@@ -166,4 +166,38 @@ class BuildingTest {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Elevator 0");
     }
+
+    @Test
+    void whenBuildingIsCreated_terminalFloorsOmitOutOfBoundsCallButtons() {
+        Building building = new Building(4, 1);
+
+        CallButton bottom = building.findFloor(new FloorNumber("1")).getCallButton();
+        CallButton middle2 = building.findFloor(new FloorNumber("2")).getCallButton();
+        CallButton middle3 = building.findFloor(new FloorNumber("3")).getCallButton();
+        CallButton top = building.findFloor(new FloorNumber("4")).getCallButton();
+
+        assertThat(bottom.hasUp()).isTrue();
+        assertThat(bottom.hasDown()).isFalse();
+
+        assertThat(middle2.hasUp()).isTrue();
+        assertThat(middle2.hasDown()).isTrue();
+        assertThat(middle3.hasUp()).isTrue();
+        assertThat(middle3.hasDown()).isTrue();
+
+        assertThat(top.hasUp()).isFalse();
+        assertThat(top.hasDown()).isTrue();
+    }
+
+    @Test
+    void whenTwoFloorBuildingIsCreated_eachFloorHasOnlyItsValidDirection() {
+        Building building = new Building(2, 1);
+
+        CallButton bottom = building.findFloor(new FloorNumber("1")).getCallButton();
+        CallButton top = building.findFloor(new FloorNumber("2")).getCallButton();
+
+        assertThat(bottom.hasUp()).isTrue();
+        assertThat(bottom.hasDown()).isFalse();
+        assertThat(top.hasUp()).isFalse();
+        assertThat(top.hasDown()).isTrue();
+    }
 }

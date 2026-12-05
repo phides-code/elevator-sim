@@ -22,12 +22,15 @@ public record BuildingSnapshot(
     }
 
     /**
-     * Captures a snapshot including live spawner running state and active-rider cap.
+     * Captures a snapshot including live spawner running state and active-rider
+     * cap.
      */
     public static BuildingSnapshot of(Building building, boolean spawning, int maxActiveRiders) {
         List<FloorSnapshot> topDown = building.getFloors().reversed().stream()
                 .map(floor -> new FloorSnapshot(
                         floor.getFloorNumber().value(),
+                        floor.getCallButton().hasUp(),
+                        floor.getCallButton().hasDown(),
                         floor.getCallButton().isUpPressed(),
                         floor.getCallButton().isDownPressed(),
                         floor.getDirectionIndicator(),

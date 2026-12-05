@@ -17,8 +17,7 @@ public class FloorOccupancyTest {
                 "Alice",
                 floorTwo,
                 floorSeven,
-                new FloorLocation(floorTwo)
-        );
+                new FloorLocation(floorTwo));
 
         floor.addPerson(person);
 
@@ -56,5 +55,16 @@ public class FloorOccupancyTest {
         // continuation: leading columns blank (spaces between pipes), still ends with │
         assertThat(lines.get(1)).startsWith("│");
         assertThat(lines.get(1)).endsWith("│");
+    }
+
+    @Test
+    void toTerminalLines_rendersDashForAbsentCallButtons() {
+        Floor topFloor = new Floor(new FloorNumber("6"), false, true);
+        Floor bottomFloor = new Floor(new FloorNumber("1"), true, false);
+
+        assertThat(topFloor.toTerminalLines().getFirst())
+                .startsWith("│ 6   │ -      │ o      │");
+        assertThat(bottomFloor.toTerminalLines().getFirst())
+                .startsWith("│ 1   │ o      │ -      │");
     }
 }

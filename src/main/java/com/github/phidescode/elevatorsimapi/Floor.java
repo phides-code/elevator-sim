@@ -24,9 +24,13 @@ public class Floor {
      * @param floorNumber The type-safe identifier for the floor.
      */
     public Floor(FloorNumber floorNumber) {
+        this(floorNumber, true, true);
+    }
+
+    public Floor(FloorNumber floorNumber, boolean hasUp, boolean hasDown) {
         this.floorNumber = floorNumber;
-        this.callButton = new CallButton();
-        this.directionIndicator = DirectionIndicator.OFF; // The indicator is initially off.
+        this.callButton = new CallButton(hasUp, hasDown);
+        this.directionIndicator = DirectionIndicator.OFF;
         this.peopleOnFloor = new CopyOnWriteArrayList<>();
     }
 
@@ -112,8 +116,8 @@ public class Floor {
      */
     public List<String> toTerminalLines() {
         List<String> labels = Person.tripLabels(peopleOnFloor);
-        String upStatus = callButton.isUpPressed() ? "*" : "o";
-        String downStatus = callButton.isDownPressed() ? "*" : "o";
+        String upStatus = formatCallButton(callButton.hasUp(), callButton.isUpPressed());
+        String downStatus = formatCallButton(callButton.hasDown(), callButton.isDownPressed());
         String indicator = switch (directionIndicator) {
             case UP ->
                 "UP";
@@ -151,5 +155,12 @@ public class Floor {
     private static String padToVisibleWidth(String cell) {
         int visibleLength = cell.replaceAll("\u001B\\[[0-9;]*m", "").length();
         return cell + " ".repeat(Math.max(0, PEOPLE_COLUMN_WIDTH - visibleLength));
+    }
+
+    private static String formatCallButton(boolean present, boolean pressed) {
+        if (!present) {
+            return "-";
+        }
+        return pressed ? "*" : "o";
     }
 }
