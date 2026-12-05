@@ -35,7 +35,7 @@ interface BuildingSnapshot {
     maxActiveRiders: number;
 }
 
-const POLL_INTERVAL_MS = 200;
+const POLL_INTERVAL_MS = 1000;
 
 const buildingEl = document.getElementById('building');
 if (!(buildingEl instanceof HTMLElement)) {
@@ -75,9 +75,21 @@ function directionArrow(direction: Direction): string {
     return '';
 }
 
+const HTML_ESCAPES: Record<string, string> = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+};
+
+function escapeHtml(text: string): string {
+    return text.replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
+}
+
 function personLabel(person: PersonSnapshot): string {
     const cls = person.arrived ? 'person arrived' : 'person';
-    return `<span class="${cls}">${person.name}→${person.destination}</span>`;
+    return `<span class="${cls}">${escapeHtml(person.name)}→${escapeHtml(person.destination)}</span>`;
 }
 
 function lanternClass(indicator: Direction): string {
@@ -280,6 +292,13 @@ async function refresh(): Promise<void> {
             do {
                 needsRefresh = false;
                 const response = await fetch('/state');
+                if (response.status === 401) {
+                    location.reload();
+                    return;
+                }
+                if (!response.ok) {
+                    return;
+                }
                 const state = (await response.json()) as BuildingSnapshot;
                 sync(state);
             } while (needsRefresh);
@@ -291,14 +310,17 @@ async function refresh(): Promise<void> {
 }
 
 async function postJson(path: string, body: object): Promise<void> {
-    await fetch(path, {
+    const response = await fetch(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
     });
+    if (response.status === 401) {
+        location.reload();
+        return;
+    }
     await refresh();
 }
-
 toggleSpawner.addEventListener('click', async () => {
     await postJson('/spawner', { running: !spawning });
 });
@@ -326,6 +348,15 @@ building.addEventListener('click', async (event) => {
 });
 
 setInterval(() => {
-    void refresh();
+    if (!document.hidden) {
+        void refresh();
+    }
 }, POLL_INTERVAL_MS);
+
+document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+        void refresh();
+    }
+});
+
 void refresh();
