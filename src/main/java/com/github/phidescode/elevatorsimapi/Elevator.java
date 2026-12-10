@@ -238,11 +238,12 @@ public class Elevator {
      * Stops at the current floor: status {@link ElevatorStatus#STOPPED}, doors
      * open. Clears the cabin button for this floor and removes it from the stop
      * list. When that empties the list, the hall button for the direction just
-     * served is cleared. If the opposite hall button is lit, the car reverses
-     * to serve that call and clears it too. Remaining lit cabin
-     * lamps are then adopted: direction turns toward them and each becomes a
-     * stop. The arrival floor's direction indicator is set to the car's travel
-     * direction after that.
+     * served is cleared. The car then reverses if the opposite hall button is
+     * lit, or if this floor cannot continue in the current direction (no UP on
+     * the top floor, no DOWN on the bottom), clearing the opposite button when
+     * reversing. Remaining lit cabin lamps are then adopted: direction turns
+     * toward them and each becomes a stop. The arrival floor's direction
+     * indicator is set to the car's travel direction after that.
      *
      * @param arrivalFloor The floor being served (hall call and indicator updated
      *                     here).
@@ -256,18 +257,17 @@ public class Elevator {
         CallButton hall = arrivalFloor.getCallButton();
         if (stopList.isEmpty() && travelDirection == DirectionIndicator.UP) {
             hall.setUpPressed(false);
-            if (hall.isDownPressed()) {
+            if (hall.isDownPressed() || !hall.hasUp()) {
                 setTravelDirection(DirectionIndicator.DOWN);
                 hall.setDownPressed(false);
             }
         } else if (stopList.isEmpty() && travelDirection == DirectionIndicator.DOWN) {
             hall.setDownPressed(false);
-            if (hall.isUpPressed()) {
+            if (hall.isUpPressed() || !hall.hasDown()) {
                 setTravelDirection(DirectionIndicator.UP);
                 hall.setUpPressed(false);
             }
         }
-
         adoptLitCabinLamps();
 
         arrivalFloor.setDirectionIndicator(travelDirection);

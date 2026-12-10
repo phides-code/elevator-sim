@@ -329,4 +329,39 @@ class ElevatorMovementTest {
         assertThat(panel.isButtonPressed(two)).isTrue();
         assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.DOWN);
     }
+
+    @Test
+    void arrive_atTopFloor_withEmptyStops_reversesToDownEvenWithoutHallCall() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber six = new FloorNumber("6");
+        Elevator elevator = new Elevator(1, new ButtonPanel(List.of(one, six)));
+        Floor arrivalFloor = new Floor(six, false, true);
+
+        elevator.requestStop(six);
+        elevator.setCurrentFloor(six);
+        elevator.arrive(arrivalFloor);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.DOWN);
+        assertThat(arrivalFloor.getCallButton().isDownPressed()).isFalse();
+        assertThat(elevator.getStops()).isEmpty();
+    }
+
+    @Test
+    void arrive_atBottomFloor_withEmptyStops_reversesToUpEvenWithoutHallCall() {
+        FloorNumber one = new FloorNumber("1");
+        FloorNumber six = new FloorNumber("6");
+        Elevator elevator = new Elevator(1, new ButtonPanel(List.of(one, six)));
+        Floor arrivalFloor = new Floor(one, true, false);
+
+        elevator.setCurrentFloor(six);
+        elevator.requestStop(one);
+        elevator.setCurrentFloor(one);
+        elevator.arrive(arrivalFloor);
+
+        assertThat(elevator.getTravelDirection()).isEqualTo(DirectionIndicator.UP);
+        assertThat(arrivalFloor.getDirectionIndicator()).isEqualTo(DirectionIndicator.UP);
+        assertThat(arrivalFloor.getCallButton().isUpPressed()).isFalse();
+        assertThat(elevator.getStops()).isEmpty();
+    }
 }
