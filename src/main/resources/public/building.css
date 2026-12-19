@@ -361,9 +361,10 @@ button {
     }
 
     .hall {
-        flex-direction: row;
-        justify-content: flex-end;
-        gap: 0.2rem;
+        flex-direction: column;
+        justify-content: center;
+        align-items: flex-end;
+        gap: 0.15rem;
     }
 
     .hall-btn,
